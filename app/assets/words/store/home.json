@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "home",
+  "name": "Home",
+  "icon": "home",
+  "words": [
+    "bed", "mug", "cup", "lamp", "sofa", "bath",
+    "door", "sink", "oven", "fork", "desk", "bowl",
+    "chair", "table", "spoon", "clock", "plate", "knife",
+    "towel", "shelf", "quilt", "light", "floor", "broom",
+    "pillow", "window", "carpet", "fridge", "kettle", "mirror",
+    "garden", "kitchen", "blanket", "cushion", "curtain", "bedroom"
+  ]
+}

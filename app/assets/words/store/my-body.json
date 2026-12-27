@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "my-body",
+  "name": "My body",
+  "icon": "accessibility_new",
+  "words": [
+    "arm", "leg", "ear", "eye", "toe", "lip",
+    "chin", "nose", "hand", "foot", "knee", "neck",
+    "elbow", "ankle", "thumb", "wrist", "tooth", "chest",
+    "heart", "brain", "cheek", "tummy", "mouth", "skull",
+    "finger", "tongue", "stomach", "eyebrow", "eyelash", "toenail",
+    "freckle", "muscle", "throat", "eyelid", "nostril", "dimple"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "food",
+  "name": "Food",
+  "icon": "restaurant",
+  "words": [
+    "egg", "jam", "pie", "ham", "bun", "rice",
+    "cake", "milk", "soup", "pear", "plum", "corn",
+    "apple", "bread", "pizza", "pasta", "toast", "lemon",
+    "mango", "grape", "melon", "peach", "bacon", "salad",
+    "banana", "orange", "cheese", "carrot", "potato", "tomato",
+    "biscuit", "pancake", "sausage", "yoghurt", "cherry", "noodles"
+  ]
+}

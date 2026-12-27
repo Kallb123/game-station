@@ -91,7 +91,7 @@ QuizRound? mathsRound(QuizMathsProgress settings, GameRng rng) {
     for (final op in QuizMathsOp.values)
       if (settings.ops.contains(op)) op,
   ];
-  quizShuffle(ops, rng);
+  shuffleWith(ops, rng);
 
   final facts = {for (final op in ops) op: mathsFacts(op, settings)};
   final drawnFrom = {for (final op in ops) op: 0};
@@ -189,7 +189,7 @@ List<int> _wrongAnswers(MathsFact fact, GameRng rng, QuizMathsProgress s) {
   for (final c in candidates) {
     if (c >= 0 && c != answer && !kept.contains(c)) kept.add(c);
   }
-  quizShuffle(kept, rng);
+  shuffleWith(kept, rng);
   final wrong = kept.take(wrongAnswerCount).toList();
   // Only a tiny answer can leave fewer than three; the next numbers up fill
   // in, deterministically.

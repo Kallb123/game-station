@@ -89,6 +89,8 @@ flutter:
     - assets/audio/arcade/
     - assets/audio/snake/
     - assets/audio/tracks/
+    # The word game's topics (PLAN-phase-11-words.md §4.2).
+    - assets/words/store/
     # The quiz bank (PLAN-phase-10-quiz.md §4.9). `private` is flavour-tagged
     # from its first commit so that no build ever carries it untagged. Only
     # `--flavor private` (Android) bundles the private directory; every other

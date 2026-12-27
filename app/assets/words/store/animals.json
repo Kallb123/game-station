@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "animals",
+  "name": "Animals",
+  "icon": "pets",
+  "words": [
+    "cat", "dog", "cow", "pig", "hen", "fox",
+    "bear", "frog", "duck", "goat", "lion", "wolf",
+    "tiger", "zebra", "horse", "sheep", "mouse", "snake",
+    "whale", "shark", "panda", "koala", "camel", "otter",
+    "rabbit", "monkey", "giraffe", "penguin", "dolphin", "hamster",
+    "badger", "turtle", "donkey", "parrot", "spider", "kitten"
+  ]
+}

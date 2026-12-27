@@ -1,6 +1,8 @@
-// The seeded source the arcade and the quiz draw from: which column an alien
-// fires from, the UFO's crossing time and its score (`PLAN-phase-4.md` §4.3),
-// and the quiz's question and answer order (`PLAN-phase-10-quiz.md` §4.6).
+// The seeded source the arcade, the quiz and the word game draw from: which
+// column an alien fires from, the UFO's crossing time and its score
+// (`PLAN-phase-4.md` §4.3), the quiz's question and answer order
+// (`PLAN-phase-10-quiz.md` §4.6), and the order words are played in
+// (`PLAN-phase-11-words.md` §4.3).
 // It lives in `core/` because a second feature uses it, the reason `clock.dart`
 // moved there.
 //
@@ -116,4 +118,15 @@ class GameRng {
 
   /// One element of [candidates], drawn uniformly — "which column fires."
   int pick(List<int> candidates) => candidates[nextInt(candidates.length)];
+}
+
+/// Shuffles [items] in place by Fisher–Yates. The one shuffle the quiz and the
+/// word game share, so the rng is consumed the same way everywhere.
+void shuffleWith<T>(List<T> items, GameRng rng) {
+  for (var i = items.length - 1; i > 0; i--) {
+    final j = rng.nextInt(i + 1);
+    final held = items[i];
+    items[i] = items[j];
+    items[j] = held;
+  }
 }
