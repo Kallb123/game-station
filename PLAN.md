@@ -2,8 +2,9 @@
 
 A local, offline, ad-free games app for children. Sudoku (9x9 and 6x6, deterministic from a date or
 index) and Tracks, a themeable path puzzle generated the same way, plus retro arcade games driven by
-on-screen controls, with progress that persists across sessions. A drawing board, Tracks and a quiz
-about children's books, TV and films arrive after the release line, as §7's phases 8, 9 and 10.
+on-screen controls, with progress that persists across sessions. A drawing board, Tracks, a quiz
+about children's books, TV and films, and a word-guessing game arrive after the release line, as §7's
+phases 8 to 11.
 
 ---
 
@@ -1339,6 +1340,21 @@ requests in [`PLAN-phase-10-quiz.md`](PLAN-phase-10-quiz.md).
   generated question to prove it. Because Maths is never empty, the Quiz card always appears.
 
 Like phases 7, 8 and 9, it is a minor release after phase 6 and does not move the release line.
+
+### Phase 11 — Words (8–11 days, plus an optional 2–3)
+
+A word-guessing game, planned as four pull requests and an optional fifth in
+[`PLAN-phase-11-words.md`](PLAN-phase-11-words.md). A child picks a word length and a topic, or a
+surprise word with or without its topic as a hint, then has six guesses, with each letter marked as
+in the right place, in the wrong place or not in the word. A third card on the Puzzles menu.
+
+- **Words are data; the save stores topic ids and a position, never a word**, as the quiz does, so
+  the lists can change in any release with no migration.
+- **Any full row of letters is a legal guess at first.** The optional last pull request limits guesses
+  to real words, from a bundled British word list, and a refused row does not use up a guess.
+- No new package; one optional profile field, `Profile.words`, with `schemaVersion` still 1.
+
+It is a minor release after phase 6 and does not move the release line.
 
 ---
 
