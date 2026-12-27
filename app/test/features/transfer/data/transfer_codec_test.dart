@@ -142,6 +142,7 @@ TransferBundle fullBundle() => TransferBundle(
   everyone: true,
   settings: const AppSettings(
     sound: false,
+    tapSounds: false,
     music: true,
     hapticsLevel: HapticsLevel.high,
     showTimer: true,
@@ -186,6 +187,7 @@ void main() {
       const defaults = AppSettings();
       final settings = fullBundle().settings;
       expect(settings.sound, isNot(defaults.sound));
+      expect(settings.tapSounds, isNot(defaults.tapSounds));
       expect(settings.music, isNot(defaults.music));
       expect(settings.hapticsLevel, isNot(defaults.hapticsLevel));
       expect(settings.showTimer, isNot(defaults.showTimer));

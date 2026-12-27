@@ -13,6 +13,7 @@ SaveData fullSave() => SaveData(
   activeProfileId: 'p2',
   settings: const AppSettings(
     sound: false,
+    tapSounds: false,
     music: true,
     hapticsLevel: HapticsLevel.high,
     showTimer: true,

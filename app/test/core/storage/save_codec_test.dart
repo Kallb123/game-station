@@ -450,6 +450,8 @@ void main() {
         'default and nothing else changed', () {
       final save = decodeSave(preTracksSaveJson);
       final expected = fullSave().copyWith(
+        // Newer than every frozen file, so none of them has it.
+        settings: fullSave().settings.copyWith(tapSounds: true),
         profiles: [
           for (final profile in fullSave().profiles)
             profile.copyWith(
@@ -1044,6 +1046,8 @@ void main() {
         best: 7,
       );
       final save = fullSave().copyWith(
+        // Newer than every frozen file, so none of them has it.
+        settings: fullSave().settings.copyWith(tapSounds: true),
         profiles: [
           fullSave().activeProfile.copyWith(
             quiz: const QuizProgress(maths: maths),
@@ -1115,6 +1119,8 @@ void main() {
     test('a file written before Maths decodes with maths defaulted and '
         'nothing else changed', () {
       final expected = fullSave().copyWith(
+        // Newer than every frozen file, so none of them has it.
+        settings: fullSave().settings.copyWith(tapSounds: true),
         profiles: [
           for (final profile in fullSave().profiles)
             profile.copyWith(
@@ -1192,6 +1198,8 @@ void main() {
     test('a file written before the word game decodes with words defaulted '
         'and nothing else changed', () {
       final expected = fullSave().copyWith(
+        // Newer than every frozen file, so none of them has it.
+        settings: fullSave().settings.copyWith(tapSounds: true),
         profiles: [
           for (final profile in fullSave().profiles)
             profile.copyWith(words: const WordsProgress()),
@@ -1460,6 +1468,8 @@ void main() {
     test('a file written before the quiz decodes with quiz empty and nothing '
         'else changed', () {
       final expected = fullSave().copyWith(
+        // Newer than every frozen file, so none of them has it.
+        settings: fullSave().settings.copyWith(tapSounds: true),
         profiles: [
           for (final profile in fullSave().profiles)
             profile.copyWith(

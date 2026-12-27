@@ -95,14 +95,13 @@ void main() {
 
   /// Picks a theme, scrolling to it first.
   ///
-  /// The five controls are taller than a short window, so the theme buttons can
+  /// The controls are taller than a short window, so the theme buttons can
   /// be below the fold — as they are for a child on a phone, who scrolls to them
   /// the same way.
   Future<void> chooseTheme(WidgetTester tester, ThemeChoice choice) async {
-    final label = find.text(themeChoices[choice]!.label);
-    await tester.ensureVisible(label);
-    await tester.pumpAndSettle();
-    await tester.tap(label);
+    final label = themeChoices[choice]!.label;
+    await scrollTo(tester, label);
+    await tester.tap(find.text(label));
     await tester.pumpAndSettle();
   }
 
@@ -195,6 +194,7 @@ void main() {
     // which makes it Automatic.
     for (final MapEntry(key: choice, value: (:label, icon: _))
         in themeChoices.entries) {
+      await scrollTo(tester, label);
       expect(
         find.descendant(
           of: find.ancestor(
@@ -280,6 +280,7 @@ void main() {
   testWidgets('every switch survives a relaunch', (tester) async {
     const flipped = AppSettings(
       sound: false,
+      tapSounds: false,
       showTimer: true,
       reduceMotion: true,
       allowPhotoImport: true,
@@ -290,8 +291,13 @@ void main() {
       final container = await pumpApp(tester, store: store);
       await openSettings(tester);
 
+      // The top two without scrolling, which would take *Sounds* off the top.
+      // *Tap sounds* first, because *Sounds* hides it.
+      for (final label in const [tapSoundsLabel, soundLabel]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
       for (final label in const [
-        soundLabel,
         showTimerLabel,
         reduceMotionLabel,
         allowPhotoImportLabel,
@@ -317,6 +323,27 @@ void main() {
       await scrollTo(tester, allowPhotoImportLabel);
       expect(switchFor(tester, allowPhotoImportLabel).value, isTrue);
     });
+  });
+
+  testWidgets('Tap sounds goes with all sound off, and comes back as it was', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      store: MemorySaveStore(
+        initial: freshSave(settings: const AppSettings(tapSounds: false)),
+      ),
+    );
+    await openSettings(tester);
+    expect(switchFor(tester, tapSoundsLabel).value, isFalse);
+
+    await tester.tap(find.text(soundLabel));
+    await tester.pumpAndSettle();
+    expect(find.text(tapSoundsLabel), findsNothing);
+
+    await tester.tap(find.text(soundLabel));
+    await tester.pumpAndSettle();
+    expect(switchFor(tester, tapSoundsLabel).value, isFalse);
   });
 
   testWidgets('the haptics level survives a relaunch', (tester) async {
@@ -433,6 +460,7 @@ void main() {
 
       for (final label in const [
         soundLabel,
+        tapSoundsLabel,
         showTimerLabel,
         reduceMotionLabel,
       ]) {
@@ -535,6 +563,7 @@ void main() {
 
       for (final label in <String>[
         soundLabel,
+        tapSoundsLabel,
         hapticsLabel,
         showTimerLabel,
         reduceMotionLabel,

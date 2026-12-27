@@ -207,7 +207,8 @@ meaning, American spellings, and words in the wrong topic.
 - Marks appear together, with no flip animation, so there is nothing for reduced motion to turn off.
 - Sound and haptics reuse what exists: `sudokuPlace` for a letter, `sudokuErase` for *Erase*,
   `sudokuCorrect` when a check earns a new `correct` place, `sudokuComplete` and `AppHaptics.tap()`
-  for a found word. There is no sound for a wrong guess.
+  for a found word. There is no sound for a wrong guess. *Tap sounds* in the settings turns off the
+  first two and leaves the others (`PLAN.md` §5.2).
 
 **Layout.** Portrait stacks the board, the keys and *Check*. Landscape puts the board on the left,
 the keys on the right, and *Check* in the top row. Measured at 100 % text by
