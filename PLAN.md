@@ -441,7 +441,7 @@ so there is no setup wall.
   "generatorVersion": 1,
   "activeProfileId": "p1",
   "settings": {
-    "sound": true, "music": false, "hapticsLevel": "low",
+    "sound": true, "tapSounds": false, "music": false, "hapticsLevel": "low",
     "showTimer": false, "theme": "day", "reduceMotion": false,
     "allowPhotoImport": true
   },
@@ -598,6 +598,12 @@ no disk read on a cheap tablet. `lastDrawingId` is what the Draw card reopens. D
 the child who would turn it on is the one it exists to gate. The block above shows `true` for the same
 reason it shows `day` — a value that is not the default proves the field is read rather than
 defaulted.
+
+`settings.tapSounds` defaults to **true** and gates only the two sounds that acknowledge a tap,
+placing and erasing, in Sudoku, Tracks and Words. The sounds that say how something went still play.
+`Motif.isTap` is the one list of them. It does nothing while `sound` is off, so the settings screen
+hides it then. A file without it decodes to true, so nobody's sounds change, and `schemaVersion` stays
+1.
 
 `settings.hapticsLevel` replaces the plain on/off `settings.haptics` bool phase 5's PR 5 first shipped
 — a device pass found a single tier too faint to reliably feel, and `off`/`low`/`medium`/`high` is

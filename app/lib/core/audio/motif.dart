@@ -1,3 +1,5 @@
+import '../storage/save_data.dart' show AppSettings;
+
 /// Every sound in the app, and the asset each one is.
 ///
 /// `PLAN-phase-5.md` §4.2. Six are Sudoku's, synthesised by
@@ -6,7 +8,8 @@
 /// `snake/` set (`PLAN-phase-7-snake.md` §4.10); four are Tracks' arrival
 /// motifs, one per theme (`PLAN-phase-9-tracks.md` §4.10). There is no
 /// `isMusic`: `settings.sound` gates all twenty-three, because there is no
-/// music (`PLAN-phase-5.md` §4.6).
+/// music (`PLAN-phase-5.md` §4.6). `settings.tapSounds` gates the few that
+/// [isTap] names as well.
 enum Motif {
   sudokuPlace('sudoku/place.wav'),
   sudokuCorrect('sudoku/correct.wav'),
@@ -36,6 +39,16 @@ enum Motif {
 
   /// The file under `assets/audio/`.
   final String asset;
+
+  /// Whether this only acknowledges a tap, rather than saying how something
+  /// went. Sudoku, Tracks and Words share these two. An arcade shot is not one:
+  /// it is the game's own noise, not a key's.
+  bool get isTap => this == sudokuPlace || this == sudokuErase;
+
+  /// Whether [settings] let this be heard. Every `AppAudio` asks here, so that
+  /// no call site has to know which sounds a setting covers.
+  bool isAllowedBy(AppSettings settings) =>
+      settings.sound && (settings.tapSounds || !isTap);
 
   /// The nine arcade motifs, in the same order as `PLAN-phase-5.md` §4.1's
   /// table. What `InvadersScreen` hands `AppAudio.preload` on entry, so a

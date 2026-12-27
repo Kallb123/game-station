@@ -128,6 +128,7 @@ enum HapticsLevel {
 class AppSettings {
   const AppSettings({
     this.sound = true,
+    this.tapSounds = true,
     this.music = false,
     this.hapticsLevel = HapticsLevel.low,
     this.showTimer = false,
@@ -139,6 +140,12 @@ class AppSettings {
   /// Sound effects, consumed by `core/audio/app_audio.dart`
   /// (`PLAN-phase-5.md` §1).
   final bool sound;
+
+  /// Whether a tap that only puts something down or takes it back makes a
+  /// sound: a letter, a digit, a piece of track. Off leaves the sounds that say
+  /// how it went. Means nothing while [sound] is off. `Motif.isTap` says which
+  /// sounds these are.
+  final bool tapSounds;
 
   /// Background music. No control is drawn for it and nothing reads it: the
   /// app has no music at all (`PLAN-phase-5.md` §3.4, §4.6). Kept, unread, at
@@ -170,6 +177,7 @@ class AppSettings {
 
   AppSettings copyWith({
     bool? sound,
+    bool? tapSounds,
     bool? music,
     HapticsLevel? hapticsLevel,
     bool? showTimer,
@@ -178,6 +186,7 @@ class AppSettings {
     bool? allowPhotoImport,
   }) => AppSettings(
     sound: sound ?? this.sound,
+    tapSounds: tapSounds ?? this.tapSounds,
     music: music ?? this.music,
     hapticsLevel: hapticsLevel ?? this.hapticsLevel,
     showTimer: showTimer ?? this.showTimer,
@@ -190,6 +199,7 @@ class AppSettings {
   bool operator ==(Object other) =>
       other is AppSettings &&
       other.sound == sound &&
+      other.tapSounds == tapSounds &&
       other.music == music &&
       other.hapticsLevel == hapticsLevel &&
       other.showTimer == showTimer &&
@@ -200,6 +210,7 @@ class AppSettings {
   @override
   int get hashCode => Object.hash(
     sound,
+    tapSounds,
     music,
     hapticsLevel,
     showTimer,

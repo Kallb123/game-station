@@ -272,6 +272,29 @@ void main() {
     expect(heard(), [Motif.sudokuComplete]);
   });
 
+  testWidgets('with tap sounds off, only how a guess went is heard', (
+    tester,
+  ) async {
+    final audio = RecordingAudio()
+      ..applySettings(const AppSettings(tapSounds: false));
+    await openWords(
+      tester,
+      route: AppRoutes.wordsPlay,
+      args: _animals,
+      audio: audio,
+    );
+    final target = _session(tester).target;
+
+    await typeWord(tester, 'ab');
+    await tester.tap(find.byKey(const ValueKey('wordKey-erase')));
+    await tester.tap(find.byKey(const ValueKey('wordKey-erase')));
+    expect(audio.played, isEmpty);
+
+    await guess(tester, '${target[0]}zzzz');
+    await guess(tester, target);
+    expect(audio.played, [Motif.sudokuCorrect, Motif.sudokuComplete]);
+  });
+
   testWidgets('a whole word can be played from the keyboard', (tester) async {
     await openWords(tester, route: AppRoutes.wordsPlay, args: _animals);
     final target = _session(tester).target;

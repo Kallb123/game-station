@@ -18,7 +18,7 @@ const String _assetRoot = 'assets/audio/';
 
 /// Plays the app's sounds, muted and silent exactly where
 /// `PLAN-phase-5.md` §1 requires it: nothing plays with `settings.sound`
-/// false, and a platform with no audio device gets silence rather than a
+/// false, no tap sound with `settings.tapSounds` false, and a platform with no audio device gets silence rather than a
 /// crash.
 abstract interface class AppAudio {
   /// Plays [motif] once, at [gain] times its own level. Silent when the
@@ -95,18 +95,18 @@ class MinisoundAudio implements AppAudio {
   final GenerationTracker<Motif> _generation = GenerationTracker<Motif>();
 
   bool _failed = false;
-  bool _sound = true;
+  AppSettings _settings = const AppSettings();
 
   @override
   void applySettings(AppSettings settings) {
-    final wasOn = _sound;
-    _sound = settings.sound;
-    if (wasOn && !_sound) stopAll();
+    final wasOn = _settings.sound;
+    _settings = settings;
+    if (wasOn && !settings.sound) stopAll();
   }
 
   @override
   void play(Motif motif, {double gain = 1.0}) {
-    if (!_sound || _failed) return;
+    if (_failed || !motif.isAllowedBy(_settings)) return;
     final generation = _generation.start(motif);
     unawaited(
       _soundFor(motif).then((sound) {
@@ -122,7 +122,7 @@ class MinisoundAudio implements AppAudio {
 
   @override
   void startLoop(Motif motif) {
-    if (!_sound || _failed) return;
+    if (_failed || !motif.isAllowedBy(_settings)) return;
     final generation = _generation.start(motif);
     unawaited(
       _soundFor(motif).then((sound) {
@@ -147,7 +147,7 @@ class MinisoundAudio implements AppAudio {
   @override
   void preload(Iterable<Motif> motifs) {
     if (_failed) return;
-    // Not gated on `_sound`: a muted profile that turns sound back on
+    // Not gated on the settings: a muted profile that turns sound back on
     // mid-run should not pay the decode cost right as the child re-enables
     // it, so this loads regardless of the current setting.
     for (final motif in motifs) {

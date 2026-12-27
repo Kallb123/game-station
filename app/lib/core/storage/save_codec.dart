@@ -218,6 +218,7 @@ SaveData _readSave(Map<String, Object?> raw) {
 
 AppSettings _readSettings(Map<String, Object?> raw, String path) => AppSettings(
   sound: _optBool(raw, 'sound', path, true),
+  tapSounds: _optBool(raw, 'tapSounds', path, true),
   music: _optBool(raw, 'music', path, false),
   hapticsLevel: _readHapticsLevel(raw, path),
   showTimer: _optBool(raw, 'showTimer', path, false),
@@ -699,6 +700,7 @@ Map<String, Object?> _writeSave(SaveData data) => {
 
 Map<String, Object?> _writeSettings(AppSettings settings) => {
   'sound': settings.sound,
+  'tapSounds': settings.tapSounds,
   'music': settings.music,
   'hapticsLevel': settings.hapticsLevel.name,
   'showTimer': settings.showTimer,

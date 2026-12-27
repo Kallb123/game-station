@@ -59,6 +59,10 @@ String mistakeSectionCaption(String name) => 'For $name';
 /// Named in words a child reads rather than in the words the code uses:
 /// `reduceMotion` is "Less moving about", because that is what changes.
 const String soundLabel = 'Sounds';
+const String tapSoundsLabel = 'Tap sounds';
+
+/// Which taps, since most in the app are silent already.
+const String tapSoundsCaption = 'Letters, numbers and track pieces';
 const String hapticsLabel = 'Buzzing';
 const String showTimerLabel = 'Show the timer';
 const String reduceMotionLabel = 'Less moving about';
@@ -79,15 +83,15 @@ const Map<HapticsLevel, String> hapticsLevelLabels = {
 
 /// What the grown-up changes, and the child changes back.
 ///
-/// Seven controls, and deliberately not eight: `music` is in schema v1 but
+/// Eight controls, and deliberately not nine: `music` is in schema v1 but
 /// gets no control at all, because there is no music anywhere in the app to
 /// switch off (`PLAN-phase-5.md` §3.4, §4.6, the owner's instruction) and a
 /// switch that does nothing is worse than an absent one.
 ///
-/// Four of the five rows are a switch with a glyph and a label; **Buzzing**
+/// Five of the six rows are a switch with a glyph and a label; **Buzzing**
 /// is a slider, because a device pass found a plain on/off too coarse to
 /// answer "how hard" (`PLAN-phase-5.md` §4.5) — `core/haptics.dart` has the
-/// four levels it moves between. No section headers over the five rows: five
+/// four levels it moves between. No section headers over the six rows: six
 /// rows do not need to be grouped, and a heading is one more thing to read.
 /// The two choice sections below them do have headings, because a set of
 /// buttons with no name is a question with no question.
@@ -124,6 +128,16 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.sound,
               onChanged: (value) => update(settings.copyWith(sound: value)),
             ),
+            // Hidden with all sound off, when it would change nothing.
+            if (settings.sound)
+              _SettingSwitch(
+                icon: Icons.touch_app_outlined,
+                label: tapSoundsLabel,
+                caption: tapSoundsCaption,
+                value: settings.tapSounds,
+                onChanged: (value) =>
+                    update(settings.copyWith(tapSounds: value)),
+              ),
             // Hidden rather than disabled where there is nothing to vibrate: a
             // control that does nothing on the device in front of you is worse
             // than an absent one (PLAN-phase-1.md §4.5).
@@ -241,10 +255,14 @@ class _SettingSwitch extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.caption,
   });
 
   final IconData icon;
   final String label;
+
+  /// A line under the label, where the label alone is not enough.
+  final String? caption;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -261,6 +279,7 @@ class _SettingSwitch extends StatelessWidget {
       minVerticalPadding: AppSpacing.md,
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       title: Text(label, style: Theme.of(context).textTheme.titleMedium),
+      subtitle: caption == null ? null : Text(caption!),
       secondary: Icon(icon, size: AppIconSizes.large),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.card),
