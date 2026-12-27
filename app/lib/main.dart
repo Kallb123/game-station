@@ -18,6 +18,8 @@ import 'features/draw/data/drawing_repository.dart';
 import 'features/draw/data/providers.dart';
 import 'features/quiz/data/providers.dart';
 import 'features/quiz/data/quiz_catalog_loader.dart';
+import 'features/words/data/providers.dart';
+import 'features/words/data/word_catalog_loader.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,11 +28,12 @@ Future<void> main() async {
   final store = directory == null
       ? MemorySaveStore()
       : FileSaveStore(directory);
-  // In parallel: the catalog is a few asset reads and the save one file read,
-  // and neither waits on the other, so start-up costs the slower of the two.
-  final (loaded, quizCatalog) = await (
+  // In parallel: the catalogs are a few asset reads each and the save one file
+  // read, and none waits on another, so start-up costs the slowest of them.
+  final (loaded, quizCatalog, wordCatalog) = await (
     store.load(),
     QuizCatalogLoader().load(),
+    WordCatalogLoader().load(),
   ).wait;
 
   runApp(
@@ -39,6 +42,7 @@ Future<void> main() async {
         saveStoreProvider.overrideWithValue(store),
         initialSaveProvider.overrideWithValue(loaded),
         quizCatalogProvider.overrideWithValue(quizCatalog),
+        wordCatalogProvider.overrideWithValue(wordCatalog),
         // A drawing needs a real directory even when `save.json` does not —
         // `DrawingRepository` is `dart:io`-only, unlike `SaveStore`, which
         // has a [MemorySaveStore] to fall back to. `Directory.systemTemp` in

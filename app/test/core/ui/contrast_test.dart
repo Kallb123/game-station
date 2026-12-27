@@ -205,6 +205,23 @@ void main() {
       });
     }
 
+    // The word game's marks are finished colours, not seeds, so nothing derives
+    // a readable letter for them. A cell on a small phone draws its letter
+    // under 18 dp, so the body floor applies.
+    for (final MapEntry(key: name, value: mark) in {
+      'correct': palette.markCorrect,
+      'elsewhere': palette.markElsewhere,
+      'absent': palette.markAbsent,
+    }.entries) {
+      test('$brightnessLabel: a letter marked $name clears '
+          '$bodyTextMinimum:1', () {
+        expect(
+          contrastRatio(mark.ink, mark.fill),
+          greaterThanOrEqualTo(bodyTextMinimum),
+        );
+      });
+    }
+
     group('Sudoku digits and pencil marks stay readable, $brightnessLabel', () {
       // `sudoku_grid_view.dart._colorsFor` is the one place in the app that
       // draws a foreground from one role's tonal palette over a background

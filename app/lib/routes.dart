@@ -34,6 +34,13 @@ abstract final class AppRoutes {
   /// (`PLAN-phase-9-tracks.md` §6, PR 7).
   static const String tracksPlay = '/tracks/play';
 
+  /// The word game's menu: word length, *Surprise me* and the topics
+  /// (`PLAN-phase-11-words.md` §4.5).
+  static const String words = '/words';
+
+  /// One word being guessed. Pushed with a `WordsPlayArgs`.
+  static const String wordsPlay = '/words/play';
+
   /// The arcade, from phase 4.
   static const String arcade = '/arcade';
 
