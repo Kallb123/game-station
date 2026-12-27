@@ -37,7 +37,7 @@ blocks PRs 1 to 4. `PLAN.md`'s own release line stays at phase 6.
 | The topic is on screen for the whole word, unless the child turned the hint off | It is the clue that makes a hidden word fair to a child. Only *Surprise me* can hide it, by the child's own choice, and the hint starts on (§4.5). Widget tests assert that the name is on the play screen with the hint on, and nowhere on it, semantics included, with the hint off. |
 | Colour never carries a mark on its own | `AGENTS.md` and `AppPalette`'s rule. Each mark also has a badge and a spoken label (§4.4), and a widget test finds the badges by icon. |
 | No time pressure, no scary failure | `AGENTS.md`. No timer, no streak, no lost-game screen. After six guesses the word is shown in the same panel a found word gets (§4.5). |
-| Until PR 5, any full row of letters is a legal guess | The game ships without waiting for a word list. The owner wants guesses limited to real words, because that helps a child learn them, as an optional last pull request (§4.7). |
+| From PR 5, a guess must be a real word | The owner wants it, because it helps a child learn words. PRs 3 and 4 do not wait for it (§4.7). |
 | Every hidden word is fit for a child and spelled the British way | A person reads every word list before it merges. The lists are short enough for that: 288 words in one table (§4.3). |
 | No network, no new package | `PLAN.md` §1. Words are bundled JSON parsed with `dart:convert`; `app/pubspec.yaml` gains an asset directory and no dependency. |
 | No ambient randomness | `app/test/no_random_test.dart`. Word order comes from `GameRng`, first seeded from `nowProvider`. |
@@ -268,20 +268,27 @@ Topic, buttons and results do scale.
 
 A full row that is not a real word is refused when *Check* is tapped: the letters stay, *I don't
 know that word. Try another* appears, and **no guess is used**. The child edits the row and carries
-on.
+on. The message takes *Check*'s place until a letter is erased: the button could only refuse the row
+again, and nothing else on the screen has to move.
 
 - **The list** is the British large list of SCOWL (Spell Checker Oriented Word Lists), as Debian
   packages it in `wbritish-large` 2020.12.07. Filtered to plain lowercase words of 3 to 7 letters it
-  holds 38,074 words in 265 KB. SCOWL may be copied, modified and sold with its copyright notice
-  kept, so the notice goes in `assets/LICENSE-ASSETS.md`.
+  holds 38,074 words; 37,861 ship, in 264 KB. SCOWL may be copied, modified and sold with its
+  copyright notices kept, so Debian's copyright file ships whole beside the list and
+  `assets/LICENSE-ASSETS.md` points to it. A test fails if either is missing.
 - **Large rather than standard**, because refusing a word the child knows is the worse failure. Of
   twelve everyday British words tried, the standard list (24,922 words) lacks *loo*, *poo* and
   *cagoule*; the large one has all twelve.
 - **Every topic word is accepted**, whether or not the list holds it, so a hidden word can never be
   refused. A test asserts this over every pack.
-- **Rude words are removed** from the bundled copy by `tool/build_word_list.dart`, using a short
-  exclusion list the owner reads, so a rude row is refused like any unknown one. The list is never
-  shown, so a word left in by mistake appears only if a child types it.
+- **Rude words are removed** from the bundled copy by `tool/build_word_list.dart`, using
+  `tool/word_list_exclusions.txt`, which the owner reads: 230 swear words, sexual words and slurs. A
+  rude row is refused like any unknown one. Words with an everyday meaning too, mild ones, and the
+  names of parts of the body stay in, because refusing a word a child knows is the worse mistake. The
+  list is never shown, so a word left in by mistake appears only if a child types it.
+- **Missing words are added** from `tool/word_list_additions.txt`. It starts with 17, such as *nana*,
+  *dino* and *wifi*, found by trying about 200 words a child uses. A word reported from play goes
+  there.
 - It is read when the play screen first opens, not at app start. If it fails to load, every full row
   is accepted, as before PR 5.
 
@@ -291,16 +298,19 @@ on.
 
 ```
 app/assets/words/store/          index.json and one file per topic
+app/assets/words/dictionary/     every word a guess may be, and its licence (PR 5)
 app/lib/features/words/
   model/  word_marks.dart        marking a guess
           word_catalog.dart      topics, bands, the ten-word rule
           word_pack.dart         parsing and validation, shared with the content test
           word_picker.dart       seed, next and pool
           word_session.dart      one word being guessed: rows, marks, key marks, finished
-  data/   word_catalog_loader.dart, providers.dart
+          word_known.dart        whether a row is a word (PR 5)
+  data/   word_catalog_loader.dart, word_list_loader.dart, providers.dart
   ui/     words_menu_screen.dart, words_play_screen.dart, word_board.dart,
           letter_keys.dart, words_style.dart
 app/integration_test/words_smoke_test.dart
+tool/build_word_list.dart        builds the dictionary; its two word_list_*.txt sit beside it (PR 5)
 ```
 
 `model/` imports nothing from Flutter, so its tests are plain `test()` calls. The directory is
@@ -353,7 +363,7 @@ row.
 | Repeated letters are marked wrongly, so the game misleads the child | High | The two-pass rule, §4.1's pinned cases, and a test over every pair of words in a band that the coloured count of a letter never exceeds its count in the target. |
 | Keys are too narrow on a phone | Medium | 41 dp is the floor in portrait, set by seven columns, and *Check* is separate, so no slip submits a guess. PR 4 tries it on a phone if one is available; otherwise the gap is recorded. |
 | An unsuitable word reaches a child | Medium | The owner reads every list before PR 1 merges. No mechanism can judge this one. |
-| A child types a rude word | Low | Accepted until PR 5, which refuses it. Before that it is marked like any other row, never saved, and gone with the word. |
+| A child types a rude word | Low | Refused from PR 5, if it is on the exclusion list. Any other is marked like any row, never saved, and gone with the word. |
 | The lists run out | Low | At least ten words per topic and band before a repeat. Adding words is a content-only change. |
 
 ---

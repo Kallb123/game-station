@@ -44,6 +44,11 @@ or an F-Droid listing.
 | `audio/tracks/sleigh_bells.wav` | Audio | Synthesised by `tool/audio/generate_motifs.py` | MIT, with the rest of the repository | No |
 | `audio/tracks/pop.wav` | Audio | Synthesised by `tool/audio/generate_motifs.py` | MIT, with the rest of the repository | No |
 | `audio/tracks/gurgle.wav` | Audio | Synthesised by `tool/audio/generate_motifs.py` | MIT, with the rest of the repository | No |
+| `words/dictionary/en_gb.txt` | Word list | SCOWL by Kevin Atkinson, from Debian's `wbritish-large` 2020.12.07, cut down by `tool/build_word_list.dart` | SCOWL's own: free to use, copy, modify and sell with its notices kept | The notices, in `words/dictionary/LICENSE.txt` |
+
+`words/dictionary/LICENSE.txt` is Debian's copyright file for that package, word for word: SCOWL's
+notice and those of the lists it is made from. It is bundled in the app beside the list, because the
+terms ask for the notices in every copy, and it must stay there while the list does.
 
 The two images above are the app icon, at the two sizes an Amazon Appstore listing asks for: 512 px
 for the large icon, 114 px for the small one (PLAN.md §9, phase 6). The 512 px one is also the master

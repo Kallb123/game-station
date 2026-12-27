@@ -28,12 +28,16 @@ import '../word_bank_check.dart';
 final WordCatalog wordBank = readWordBank(Directory('assets/words/store'));
 
 /// Starts the app and pushes [route].
+///
+/// Every row is a legal guess unless [wordList] is given, so that most tests
+/// can guess `zzzzz` and know what it earns.
 Future<ProviderContainer> openWords(
   WidgetTester tester, {
   String route = AppRoutes.words,
   WordsPlayArgs? args,
   WordCatalog? catalog,
   WordsProgress words = const WordsProgress(),
+  Set<String>? wordList,
   AppAudio audio = const SilentAudio(),
   AppHaptics haptics = const SilentHaptics(),
 }) async {
@@ -53,6 +57,7 @@ Future<ProviderContainer> openWords(
     overrides: [
       nowProvider.overrideWithValue(testClock),
       wordCatalogProvider.overrideWithValue(catalog ?? wordBank),
+      wordListProvider.overrideWith((ref) => wordList),
     ],
   );
   unawaited(

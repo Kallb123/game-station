@@ -341,6 +341,71 @@ void main() {
     expect(_session(tester).entry, 'ab');
   });
 
+  group('a row that is not a word', () {
+    testWidgets('is refused, keeps its letters and uses no guess', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final container = await openWords(
+        tester,
+        route: AppRoutes.wordsPlay,
+        args: _animals,
+        wordList: {'house'},
+      );
+
+      await guess(tester, 'zzzzz');
+
+      expect(find.text(unknownWordMessage), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text(unknownWordMessage)),
+        isSemantics(isLiveRegion: true, label: unknownWordMessage),
+      );
+      expect(find.text(checkLabel).hitTestable(), findsNothing);
+      expect(_session(tester).entry, 'zzzzz');
+      expect(_session(tester).guesses, isEmpty);
+
+      // Asking again says the same.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(_session(tester).guesses, isEmpty);
+
+      // All six guesses are still there.
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.byKey(const ValueKey('wordKey-erase')));
+        await tester.pump();
+        expect(find.text(unknownWordMessage), findsNothing);
+      }
+      for (var i = 0; i < maxGuesses; i++) {
+        expect(_session(tester).isOver, isFalse);
+        await guess(tester, 'house');
+      }
+      expect(_session(tester).guesses, hasLength(maxGuesses));
+      expect(wordsOf(container).topics['animals:medium']!.next, 1);
+      handle.dispose();
+    });
+
+    testWidgets('is never the hidden word, listed or not', (tester) async {
+      final container = await openWords(
+        tester,
+        route: AppRoutes.wordsPlay,
+        args: _animals,
+        wordList: {'house'},
+      );
+
+      await guess(tester, targetOf(container, 'animals', WordBand.medium));
+
+      expect(find.text(wordFoundMessage), findsOneWidget);
+    });
+
+    testWidgets('is accepted when there is no list', (tester) async {
+      await openWords(tester, route: AppRoutes.wordsPlay, args: _animals);
+
+      await guess(tester, 'zzzzz');
+
+      expect(_session(tester).guesses, hasLength(1));
+    });
+  });
+
   testWidgets('a topic that is no longer offered gets a gentle line', (
     tester,
   ) async {

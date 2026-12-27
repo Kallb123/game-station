@@ -26,6 +26,7 @@ import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/tokens.dart';
 import '../data/providers.dart';
 import '../model/word_catalog.dart';
+import '../model/word_known.dart';
 import '../model/word_marks.dart';
 import '../model/word_picker.dart';
 import '../model/word_session.dart';
@@ -58,6 +59,9 @@ class WordsPlayArgs {
   int get hashCode => Object.hash(band, topicId);
 }
 
+/// Room for *Check* at 200 % text, and for the note at a readable size.
+const double _landscapeCheckWidth = 232;
+
 /// The word on screen, and where it came from.
 typedef _Round = ({
   WordTopic topic,
@@ -85,6 +89,10 @@ class _WordsPlayScreenState extends ConsumerState<WordsPlayScreen> {
   /// Null when there is nothing to play. The menu never leads here then, but a
   /// stale route should meet a gentle line, not an error.
   _Round? _round;
+
+  /// Whether the full row on show has been refused as not a word. The next
+  /// letter erased clears it.
+  bool _refused = false;
 
   final FocusNode _focus = FocusNode(debugLabel: 'word game');
 
@@ -170,14 +178,25 @@ class _WordsPlayScreenState extends ConsumerState<WordsPlayScreen> {
     final session = _round!.session;
     if (session.entry.isEmpty) return;
     session.erase();
+    _refused = false;
     ref.read(appAudioProvider).play(Motif.sudokuErase);
     setState(() {});
   }
 
   void _check() {
     final (:topic, :words, :place, :session) = _round!;
+    if (_refused || !session.canCheck) return;
+    // Before anything is marked, so that a slip of spelling costs no guess.
+    if (!isKnownWord(
+      session.entry,
+      list: ref.read(wordListProvider).value,
+      catalog: ref.read(wordCatalogProvider),
+    )) {
+      setState(() => _refused = true);
+      return;
+    }
     final placesBefore = _placesFound(session);
-    if (session.check() == null) return;
+    session.check();
 
     if (session.isOver) {
       _store(topic, placeAfter(words, place, _rng, found: session.isFound));
@@ -239,6 +258,9 @@ class _WordsPlayScreenState extends ConsumerState<WordsPlayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watched here so that it is loading from the first frame, well before a
+    // row can be full.
+    ref.watch(wordListProvider);
     final round = _round;
     return WordsTheme(
       child: Builder(
@@ -342,7 +364,11 @@ class _WordsPlayScreenState extends ConsumerState<WordsPlayScreen> {
       _TopRow(
         topic: round.topic,
         showTopic: _showTopic,
-        trailing: _hiddenWhenOver(round, _checkButton(round)),
+        // A set width, so that the note has room for its line.
+        trailing: SizedBox(
+          width: _landscapeCheckWidth,
+          child: _hiddenWhenOver(round, _checkButton(round)),
+        ),
       ),
       Expanded(
         child: Row(
@@ -383,10 +409,28 @@ class _WordsPlayScreenState extends ConsumerState<WordsPlayScreen> {
     onErase: _erase,
   );
 
-  Widget _checkButton(_Round round) => BigButton(
-    icon: Icons.check,
-    label: checkLabel,
-    onPressed: round.session.canCheck ? _check : null,
+  /// *Check*, or why the row was refused, in its place: that is where the child
+  /// is looking, the button has nothing to do until a letter changes, and
+  /// nothing else on the screen has to move.
+  Widget _checkButton(_Round round) => Stack(
+    alignment: Alignment.center,
+    children: [
+      Visibility(
+        visible: !_refused,
+        maintainState: true,
+        maintainAnimation: true,
+        maintainSize: true,
+        child: SizedBox(
+          width: double.infinity,
+          child: BigButton(
+            icon: Icons.check,
+            label: checkLabel,
+            onPressed: round.session.canCheck ? _check : null,
+          ),
+        ),
+      ),
+      if (_refused) const Positioned.fill(child: _RefusedNote()),
+    ],
   );
 
   /// Keeps [child]'s room when the word is over, so the board does not move.
@@ -459,6 +503,43 @@ class _TopRow extends StatelessWidget {
       ?trailing,
     ],
   );
+}
+
+/// *I don't know that word*, filling the box it is given.
+class _RefusedNote extends StatelessWidget {
+  const _RefusedNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(AppRadii.button),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              unknownWordMessage,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: colors.onSecondaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// What takes the keys' place when a word is over, found or not.

@@ -8,7 +8,8 @@
 // that has to fake:
 //
 // - The topics really come out of the installed app's asset bundle, through
-//   `WordCatalogLoader` as `main.dart` calls it.
+//   `WordCatalogLoader` as `main.dart` calls it, and so does the list of real
+//   words, whose size only a device's own bundle and clock can judge.
 // - Every letter is tapped on keys laid out at the device's own size, pixel
 //   ratio and text size.
 // - `path_provider` really answers, and the place really goes through a file.
@@ -73,7 +74,18 @@ void main() {
     final first = await _expectSaved(directory, (p) => true, what: 'the place');
     expect(first.next, 0);
     final found = wordAt(words, first);
+
+    // Refused by the list read from the bundle, and no guess is used: the
+    // letters are still there to erase.
     await _guess(tester, 'z' * found.length);
+    expect(find.text(unknownWordMessage), findsOneWidget);
+    for (var i = 0; i < found.length; i++) {
+      await tester.tap(find.byKey(const ValueKey('wordKey-erase')));
+      await tester.pump();
+    }
+
+    await _guess(tester, _realWord(found.length));
+    expect(find.text(unknownWordMessage), findsNothing);
     await _guess(tester, found);
     expect(find.text(wordFoundMessage), findsOneWidget);
 
@@ -90,7 +102,7 @@ void main() {
     await _scrollToAndTap(tester, find.text(nextWordLabel));
     final missed = wordAt(words, second);
     for (var i = 0; i < maxGuesses; i++) {
-      await _guess(tester, 'z' * missed.length);
+      await _guess(tester, _realWord(missed.length));
     }
     expect(find.text(wordWasMessage(missed)), findsOneWidget);
     final third = await _expectSaved(
@@ -108,6 +120,9 @@ void main() {
     );
   });
 }
+
+/// A word of [length] letters in the list and in no topic.
+String _realWord(int length) => length == 3 ? 'the' : 'then';
 
 /// Taps [word] in on the letter keys, which never scroll, and checks it.
 Future<void> _guess(WidgetTester tester, String word) async {

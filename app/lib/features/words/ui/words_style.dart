@@ -20,6 +20,10 @@ const String noTopicsMessage = 'No words this long yet. Try another length.';
 const String surpriseWordLabel = 'Surprise word';
 const String checkLabel = 'Check';
 const String eraseLabel = 'Erase';
+
+/// Shown in *Check*'s place for a row that is not a word. The line break is
+/// where it reads best, and keeps it to the two lines the space holds.
+const String unknownWordMessage = "I don't know that word.\nTry another.";
 const String wordFoundMessage = 'You found it!';
 const String nextWordLabel = 'Next word';
 const String backToWordsLabel = 'Back to Words';
