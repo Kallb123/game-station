@@ -1,0 +1,21 @@
+# Words added to app/assets/words/dictionary/en_gb.txt, one a line: ones a child
+# in Britain knows and the 2020 source list lacks (PLAN-phase-11-words.md §4.7).
+# `tool/build_word_list.dart` reads this file, so a word reported from play is
+# added here. 3 to 7 letters, no names or brands.
+boing
+botty
+choccy
+dino
+dinos
+gelato
+jammies
+nana
+nanas
+onesie
+onesies
+panini
+tele
+vlog
+vlogs
+wifi
+yay

@@ -1350,8 +1350,8 @@ in the right place, in the wrong place or not in the word. A third card on the P
 
 - **Words are data; the save stores topic ids and a position, never a word**, as the quiz does, so
   the lists can change in any release with no migration.
-- **Any full row of letters is a legal guess at first.** The optional last pull request limits guesses
-  to real words, from a bundled British word list, and a refused row does not use up a guess.
+- **A guess must be a real word**, from a bundled British word list, and a refused row does not use up
+  a guess. This was the optional last pull request.
 - No new package; one optional profile field, `Profile.words`, with `schemaVersion` still 1.
 
 It is a minor release after phase 6 and does not move the release line.

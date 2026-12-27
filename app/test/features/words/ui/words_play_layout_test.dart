@@ -56,6 +56,7 @@ void main() {
           route: AppRoutes.wordsPlay,
           args: const WordsPlayArgs.topic(WordBand.long, 'widest'),
           catalog: _widest,
+          wordList: {'example'},
         );
 
         void onScreen(Finder finder, String what) {
@@ -99,11 +100,33 @@ void main() {
           expect(cell, greaterThan(28));
         }
 
+        // The note that refuses a row takes *Check*'s place and moves nothing.
+        final keyBefore = tester.getRect(
+          find.byKey(const ValueKey('wordKey-a')),
+        );
+        final checkBefore = tester.getRect(check);
+        await guess(tester, 'zzzzzzz');
+        onScreen(find.text(unknownWordMessage), 'the note');
+        expect(
+          checkBefore.expandToInclude(
+            tester.getRect(find.text(unknownWordMessage)),
+          ),
+          checkBefore,
+        );
+        expect(
+          tester.getRect(find.byKey(const ValueKey('wordKey-a'))),
+          keyBefore,
+        );
+        for (var i = 0; i < 7; i++) {
+          await tester.tap(find.byKey(const ValueKey('wordKey-erase')));
+        }
+        await tester.pump();
+
         // The finishing panel, at its tallest. The board must not move, and
         // both ways on must be reachable.
         final before = tester.getRect(find.byKey(const ValueKey('wordRow0')));
         for (var i = 0; i < maxGuesses; i++) {
-          await guess(tester, 'zzzzzzz');
+          await guess(tester, 'example');
         }
         expect(tester.takeException(), isNull);
         expect(tester.getRect(find.byKey(const ValueKey('wordRow0'))), before);
