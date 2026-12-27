@@ -68,7 +68,7 @@ will tell us" is a gap to state, not to hide.
 **`app/integration_test/` is the one suite neither of them runs.** `flutter test` collects `app/test`
 only, `tool/verify.sh` does not name it, and CI has no emulator to run it on — an emulator job is
 `PLAN.md` §9's open question, and until it exists these are checks somebody performs rather than ones
-a merge waits for (`PLAN-phase-3.md` §7, `PLAN-phase-4.md` §7). There are four, and they are run by
+a merge waits for (`PLAN-phase-3.md` §7, `PLAN-phase-4.md` §7). There are five, and they are run by
 hand against a device from `flutter devices`:
 
 ```sh
@@ -76,6 +76,7 @@ cd app && flutter test -d <device-id> integration_test/sudoku_smoke_test.dart
 cd app && flutter test -d <device-id> integration_test/invaders_smoke_test.dart
 cd app && flutter test -d <device-id> integration_test/snake_smoke_test.dart
 cd app && flutter test -d <device-id> integration_test/tracks_smoke_test.dart
+cd app && flutter test -d <device-id> integration_test/quiz_smoke_test.dart
 ```
 
 | File | What only a device answers | What covers the same ground on every commit |
@@ -84,10 +85,16 @@ cd app && flutter test -d <device-id> integration_test/tracks_smoke_test.dart
 | `invaders_smoke_test.dart` | Two real fingers on a real touchscreen, which is what the gesture arena is least faithfully simulated for, and a real frame clock driving the fixed-step accumulator. | `app/test/features/arcade/`, over synthetic pointers and a fake controller. |
 | `snake_smoke_test.dart` | Two real fingers on adjacent D-pad buttons whose bounding boxes overlap by design, a real frame clock driving the fixed-step accumulator, and a run's score read back out of a real `save.json`. | `app/test/features/arcade/snake/` and `app/test/features/arcade/`, over synthetic pointers, a fake controller and an in-memory store. |
 | `tracks_smoke_test.dart` | A drag laying a whole solution across a board at the device's real size and pixel ratio, `compute` really spawning the generation isolate, and `path_provider` really resolving the directory the solve is read back from. | `app/test/features/tracks/`, over a fixture puzzle source, synthetic drags and an in-memory store. |
+| `quiz_smoke_test.dart` | The question bank read out of the installed app's own asset bundle, a whole round of real questions tapped through at the device's real size and text size, and the tick and score read back out of a real `save.json`. | `app/test/features/quiz/`, over a fixture catalog and an in-memory store. |
 
 On an Android device each command needs `--flavor store` (or `--flavor private`): Android has had
 product flavours since phase 10 PR 3, and without one the Flutter tool cannot find a single APK to
 install. `-d flutter-tester` takes none.
+
+**Never run one on a tablet whose saves matter without exporting the players first.** The test build
+has the app's own id, and `flutter test` uninstalls it when the run ends, which deletes the save.
+`--no-uninstall` does not make it safe: over a build signed with another key, such as one from Amazon,
+the tool uninstalls the old app to get the new one on. Use a spare device, or export, run and import.
 
 `-d flutter-tester` runs any of them headless on the host in about ten seconds, and is worth doing before
 a device run because it still exercises the real accumulator, the real codec and a real filesystem.
@@ -109,7 +116,7 @@ cd <repo>/app && LD_LIBRARY_PATH=/tmp/minisound-build \
   flutter test -d flutter-tester integration_test/tracks_smoke_test.dart
 ```
 
-None of the four is the ten minutes of play `PLAN.md` §7's phase-4 criterion asks for. An automated
+None of the five is the ten minutes of play `PLAN.md` §7's phase-4 criterion asks for. An automated
 run confirms that the path works; whether the aliens are too fast for a six-year-old, and whether a
 144 Hz display plays at the same speed as a 60 Hz one, are answered by playing on the hardware and
 saying so — the numbers to move are all in `invaders_rules.dart` (`PLAN-phase-4.md` §4.4).

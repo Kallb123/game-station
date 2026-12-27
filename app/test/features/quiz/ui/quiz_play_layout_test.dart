@@ -46,7 +46,12 @@ const _atAnswerCap = [
 List<({String q, List<String> answers})> _realBank() {
   final out = <({String q, List<String> answers})>[];
   for (final dir in ['assets/quiz/store', 'assets/quiz/private']) {
-    for (final file in Directory(dir).listSync().whereType<File>()) {
+    // Sorted, because `listSync` returns whatever order the filesystem holds.
+    // Ties for the longest text are settled by that order, so without this the
+    // group below tests different words on different machines.
+    final files = Directory(dir).listSync().whereType<File>().toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
+    for (final file in files) {
       if (!file.path.endsWith('.json') || file.path.endsWith('index.json')) {
         continue;
       }
