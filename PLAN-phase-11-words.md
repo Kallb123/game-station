@@ -1,6 +1,7 @@
 # Phase 11 — Words, a word-guessing game with topics
 
-A child picks a topic, such as *Animals*, and guesses a hidden word from it. After each guess every
+A child picks a topic, such as *Animals*, and guesses a hidden word from it, or taps *Surprise me*
+for a word from any topic, with or without the topic shown as a hint. After each guess every
 letter is marked: right letter in the right place, right letter in the wrong place, or not in the
 word. Six guesses, then the word is shown whatever happened. It is the game asked for in
 [issue 133](https://github.com/Kallb123/game-station/issues/133), and a third card on the Puzzles
@@ -12,7 +13,8 @@ content test (§4.2, §4.3), and a save that stores a place in a shuffled order 
 itself (§4.6, §4.7).
 
 **Release line: PR 3.** The game is complete and playable there, with the topics in §4.2. PR 4 is
-the device pass, and nothing in §9 blocks either. `PLAN.md`'s own release line stays at phase 6.
+the device pass. PR 5, which limits guesses to real words, is optional and comes last. Nothing in §9
+blocks PRs 1 to 4. `PLAN.md`'s own release line stays at phase 6.
 
 **Contents:**
 [1 Scope and constraints](#1-scope-and-constraints) ·
@@ -32,10 +34,10 @@ the device pass, and nothing in §9 blocks either. `PLAN.md`'s own release line 
 
 | Constraint | Rationale and mechanism |
 |---|---|
-| The topic is on screen for the whole word | It is the clue that makes a hidden word fair to a child, and the part of the ask that differs from the newspaper game. A widget test asserts the topic's name is on the play screen. |
+| The topic is on screen for the whole word, unless the child turned the hint off | It is the clue that makes a hidden word fair to a child. Only *Surprise me* can hide it, by the child's own choice, and the hint starts on (§4.5). Widget tests assert that the name is on the play screen with the hint on, and nowhere on it, semantics included, with the hint off. |
 | Colour never carries a mark on its own | `AGENTS.md` and `AppPalette`'s rule. Each mark also has a badge and a spoken label (§4.4), and a widget test finds the badges by icon. |
 | No time pressure, no scary failure | `AGENTS.md`. No timer, no streak, no lost-game screen. After six guesses the word is shown in the same panel a found word gets (§4.5). |
-| Any full row of letters is a legal guess | A child's near-miss spelling gets marks, which teach something, rather than a refusal, which does not. It also means no dictionary to bundle, license or vet (§3). |
+| Until PR 5, any full row of letters is a legal guess | The game ships without waiting for a word list. The owner wants guesses limited to real words, because that helps a child learn them, as an optional last pull request (§4.7). |
 | Every hidden word is fit for a child and spelled the British way | A person reads every word list before it merges. The lists are short enough for that: about 240 words in one table (§4.3). |
 | No network, no new package | `PLAN.md` §1. Words are bundled JSON parsed with `dart:convert`; `app/pubspec.yaml` gains an asset directory and no dependency. |
 | No ambient randomness | `app/test/no_random_test.dart`. Word order comes from `GameRng`, first seeded from `nowProvider`. |
@@ -50,7 +52,6 @@ the device pass, and nothing in §9 blocks either. `PLAN.md`'s own release line 
 | Not in this phase | Why |
 |---|---|
 | The letter-guessing game of [issue 132](https://github.com/Kallb123/game-station/issues/132) | A separate ask with no description yet. If it is a hangman-style game it can reuse this phase's packs, picker and letter keys. |
-| Refusing guesses that are not real words | §1 and §3. |
 | A daily word or a streak | A word a day is a reason to come back rather than a reason to play, and a missed day is a loss. |
 | Resuming a half-guessed word after leaving | A word is about two minutes. Leaving does not use the word up: the child gets the same one, with an empty board (§4.3). |
 | A hint button | The topic is the hint, and marks accumulate on the keys. §9 keeps it open for the device pass. |
@@ -70,7 +71,7 @@ words, every removed word would be a dangling reference in some child's file.
 
 | Option | Rejected because |
 |---|---|
-| Accept only real words, from a bundled dictionary | Needs a list of tens of thousands of words with a compatible licence, a child-safety pass over all of it, and a *not a word* refusal aimed at a child who is learning to spell. Its one gain is stopping guesses like *AEIOU*, which cost the child a turn and do no harm. |
+| Limit guesses to real words from the first release | It needs a word list to bundle and trim, and a refusal message that does not discourage a child who is learning to spell. The marks work without it, so it is PR 5 rather than a condition of shipping. |
 | Accept only words from the topic | The list is hidden, so *LION* being refused because it is not on it looks like a fault. |
 | Take words from the quiz packs' answers | They are phrases, names and numbers up to 30 characters, chosen to answer a question. |
 | Dart `const` lists | Content would be reviewable only by someone reading Dart. The quiz settled on JSON for the same reason. |
@@ -153,6 +154,11 @@ shuffled by `GameRng(seed)`, and the word to guess is `order[next]`.
 - When `next` reaches `pool`, a new seed is drawn. If the new order starts with the word just
   played, its first two words are swapped.
 - If the loaded word count differs from `pool`, `next` restarts at 0 under the same seed.
+- **Surprise me** picks one of the topics offered at the chosen length, evenly, passing over the
+  topic just played when there is another. It then takes that topic's next word, so a word met there
+  is not repeated when the child plays the topic itself, and `found` counts towards the topic. Which
+  topic it picked is not saved: after leaving, the next surprise may come from another topic, and the
+  word left behind stays next in its own.
 - A new topic and band is written as soon as its first word is shown, so that leaving that word
   keeps it too.
 
@@ -167,7 +173,7 @@ meaning, American spellings, and words in the wrong topic.
 ### 4.4 The play screen
 
 ```
- ←  Animals                 the topic, always visible
+ ←  Animals                 the topic, or "Surprise word" with the hint off
  ┌──┬──┬──┬──┬──┐
  │T │R │A │I │N │           six rows, one cell per letter
  ├──┼──┼──┼──┼──┤
@@ -210,19 +216,23 @@ gaps, which PR 3 replaces with measurements:
 | 960 × 528 tablet | 60 × 72 dp | 60 dp |
 | 640 × 360 phone | 37 × 48 dp | 35 dp |
 
-Letters in cells and on keys are
-sized from the cell rather than by the system text scale, as Sudoku's board already constrains its
-digits, so 200 % text cannot push the keys off the screen. Topic, buttons and results do scale.
+Letters in cells and on keys are sized from the cell rather than by the system text scale, as
+Sudoku's board already constrains its digits, so 200 % text cannot push the keys off the screen.
+Topic, buttons and results do scale.
 
 ### 4.5 Menu and finishing a word
 
 - **Words menu**, `/words`: the three length buttons, then a button per topic offered at that
   length, with its icon, name and *Found 7*. The chosen length is remembered. Tapping a topic starts
   a word.
-- **Play**, `/words/play`, is pushed with a `WordsPlayArgs` naming topic and band.
+- **Surprise me** sits above the topics, with a *Show the topic* toggle under it. The toggle is on
+  for a new profile, is remembered, and affects only *Surprise me*.
+- **Play**, `/words/play`, is pushed with a `WordsPlayArgs` naming the band and either a topic or
+  *surprise*.
 - **Finishing** replaces the keys with a panel, leaving the board in view: *You found it!* with
-  `Confetti`, or *The word was TIGER* without. Both offer **Next word** and **Back to Words**, and
-  neither counts misses. `CompletionCard` is not used, because it covers the board.
+  `Confetti`, or *The word was TIGER* without. A surprise word played with the hint off names its
+  topic here. Both offer **Next word**, which after a surprise is another surprise, and **Back to
+  Words**, and neither counts misses. `CompletionCard` is not used, because it covers the board.
 - Leaving part-way asks nothing, because nothing is lost (§4.3).
 - The Puzzles menu's third card uses `Icons.abc` and the role colour the other two share.
 
@@ -231,11 +241,13 @@ digits, so 200 % text cannot push the keys off the screen. Topic, buttons and re
 ```json
 "words": {
   "band": "short",
+  "surpriseHint": false,
   "topics": { "animals:short": { "seed": 912873, "next": 4, "pool": 12, "found": 7 } }
 }
 ```
 
-- `Profile.words`, a `WordsProgress`, default empty with band `short`. It is on the profile because
+- `Profile.words`, a `WordsProgress`, default empty with band `short` and `surpriseHint` on. The
+  block shows it off so that a decode test can tell it was read. It is on the profile because
   siblings read at different levels.
 - `found` only goes up. How many words were missed is not stored, because nothing shows it.
 - An unknown band decodes to `short`. An unknown topic key is **kept**, as unknown quiz titles are,
@@ -244,6 +256,27 @@ digits, so 200 % text cannot push the keys off the screen. Topic, buttons and re
 - Written through `ProgressRepository.updateWords` with the usual 500 ms debounce.
 - `transfer_codec.dart` carries it unchanged. `ProfileImportEntry.result` copies profiles field by
   field and needs `words` added; `profile_import_test.dart` fails until it is.
+
+### 4.7 Real words only (PR 5, optional)
+
+A full row that is not a real word is refused when *Check* is tapped: the letters stay, *I don't
+know that word. Try another* appears, and **no guess is used**. The child edits the row and carries
+on.
+
+- **The list** is the British large list of SCOWL (Spell Checker Oriented Word Lists), as Debian
+  packages it in `wbritish-large` 2020.12.07. Filtered to plain lowercase words of 3 to 7 letters it
+  holds 38,074 words in 265 KB. SCOWL may be copied, modified and sold with its copyright notice
+  kept, so the notice goes in `assets/LICENSE-ASSETS.md`.
+- **Large rather than standard**, because refusing a word the child knows is the worse failure. Of
+  twelve everyday British words tried, the standard list (24,922 words) lacks *loo*, *poo* and
+  *cagoule*; the large one has all twelve.
+- **Every topic word is accepted**, whether or not the list holds it, so a hidden word can never be
+  refused. A test asserts this over every pack.
+- **Rude words are removed** from the bundled copy by `tool/build_word_list.dart`, using a short
+  exclusion list the owner reads, so a rude row is refused like any unknown one. The list is never
+  shown, so a word left in by mistake appears only if a child types it.
+- It is read when the play screen first opens, not at app start. If it fails to load, every full row
+  is accepted, as before PR 5.
 
 ---
 
@@ -271,8 +304,9 @@ moving a file.
 
 ## 6. Pull requests
 
-Estimates assume one developer working part time: **7–10 days** in total. The range is mostly PR 3's
-layout, which has to fit six rows and 27 keys on a small phone.
+Estimates assume one developer working part time: **8–11 days** for PRs 1 to 4, and 2–3 more for the
+optional PR 5. The range is mostly PR 3's layout, which has to fit six rows and 27 keys on a small
+phone.
 
 **PR 1 — marks, packs and words (2–3 days).** `model/`, the loader, the content test, the
 `shuffleWith` move and the eight topics. Nothing on screen.
@@ -284,16 +318,23 @@ words.
 **Done when:** a save written before this phase decodes with `words` at its default, a non-default
 block survives a save and a players-file round trip, and each malformed case in §4.6 has a test.
 
-**PR 3 — the screens and the card (3–4 days). Release line.** Menu, play screen, finishing panel,
-Puzzles card, colour tokens, keyboard input, smoke test, and `/words` and `/words/play` in
-`layout_sweep_test.dart`.
+**PR 3 — the screens and the card (4–5 days). Release line.** Menu, *Surprise me* and its hint, play
+screen, finishing panel, Puzzles card, colour tokens, keyboard input, smoke test, and `/words` and
+`/words/play` in `layout_sweep_test.dart`.
 **Done when:** a widget test plays a word to *You found it!* and another to *The word was …*;
-leaving part-way and returning gives the same word; no key or *Check* is off screen at 100 % or 200
-% text in any window of §4.4; and the smoke test passes with `-d flutter-tester`.
+leaving part-way and returning to a topic gives the same word; a surprise word hides its topic until
+the end with the hint off and shows it throughout with the hint on; no key or *Check* is off screen
+at 100 % or 200 % text in any window of §4.4; and the smoke test passes with `-d flutter-tester`.
 
 **PR 4 — device pass and close (1–2 days).** Smoke test and hand play on a tablet, any tuning, then
 the closing banner here and the outcome in `PLAN.md`.
-**Done when:** every line of §8 is ticked, or carries a note saying why it is not.
+**Done when:** every line of §8 but PR 5's is ticked, or carries a note saying why it is not.
+
+**PR 5 — real words only (2–3 days, optional).** §4.7: the list and its build script, the refusal,
+and the licence notice.
+**Done when:** a widget test types a row that is not a word, sees the message, and still has all six
+guesses; every topic word is accepted; an excluded word is refused; and a missing list accepts every
+row.
 
 ---
 
@@ -305,7 +346,7 @@ the closing banner here and the outcome in `PLAN.md`.
 | Repeated letters are marked wrongly, so the game misleads the child | High | The two-pass rule, §4.1's pinned cases, and a test over every pair of words in a band that the coloured count of a letter never exceeds its count in the target. |
 | Keys are too narrow on a phone | Medium | 41 dp is the floor in portrait, set by seven columns, and *Check* is separate, so no slip submits a guess. PR 4 tries it on a phone if one is available; otherwise the gap is recorded. |
 | An unsuitable word reaches a child | Medium | The owner reads every list before PR 1 merges. No mechanism can judge this one. |
-| A child types a rude word | Low | Accepted. It is marked like any other row, never saved, and gone with the word. |
+| A child types a rude word | Low | Accepted until PR 5, which refuses it. Before that it is marked like any other row, never saved, and gone with the word. |
 | The lists run out | Low | At least ten words per topic and band before a repeat. Adding words is a content-only change. |
 
 ---
@@ -321,6 +362,7 @@ the closing banner here and the outcome in `PLAN.md`.
 - [ ] *(Device)* A child of about six finds at least five of ten short words.
 - [ ] *(Device)* Rotating part-way through a word keeps the rows already guessed.
 - [ ] *(Device)* TalkBack reads a checked row so that it can be played without seeing the colours.
+- [ ] *(PR 5, device)* A child is not refused a word they know in ten words of play.
 - [ ] *(Desktop)* A whole word can be played from the keyboard alone.
 
 ---
@@ -329,11 +371,15 @@ the closing banner here and the outcome in `PLAN.md`.
 
 | Question | Default in this plan | What resolves it |
 |---|---|---|
-| Must a guess be a real word? | No (§1, §3). | The owner, before PR 1. *Yes* adds a dictionary to choose, license and vet, about 2–3 days. |
-| Are the eight topics the right ones? | §4.2's list. | The owner, by PR 1. Adding one later is content only. |
 | Topics from books and films, such as *Disney* with ELSA and ARIEL? | Not in this phase. | The owner, any time. They would go in `assets/words/private/`, bundled into the `private` flavour only, and `tool/check_quiz_audience.sh` would have to cover that path first. |
 | The game's name | *Words*. | The owner, before PR 3 ships. |
 | A hint that fills in one letter | Not built. | PR 4's play test (§7). |
+
+**Answered by the owner:**
+
+- **Real words:** guesses should be limited to them, as an optional pull request at the end (§4.7).
+- **Topics:** the eight in §4.2 to start with. More can be added later, each a content-only change.
+- **A random option,** with or without the topic as a hint (§4.3, §4.5).
 
 ---
 

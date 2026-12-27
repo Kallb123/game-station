@@ -1340,17 +1340,17 @@ requests in [`PLAN-phase-10-quiz.md`](PLAN-phase-10-quiz.md).
 
 Like phases 7, 8 and 9, it is a minor release after phase 6 and does not move the release line.
 
-### Phase 11 — Words (7–10 days)
+### Phase 11 — Words (8–11 days, plus an optional 2–3)
 
-A word-guessing game, planned as four pull requests in
-[`PLAN-phase-11-words.md`](PLAN-phase-11-words.md). A child picks a topic and a word length, then has
-six guesses at a hidden word, with each letter marked as in the right place, in the wrong place or
-not in the word. A third card on the Puzzles menu.
+A word-guessing game, planned as four pull requests and an optional fifth in
+[`PLAN-phase-11-words.md`](PLAN-phase-11-words.md). A child picks a word length and a topic, or a
+surprise word with or without its topic as a hint, then has six guesses, with each letter marked as
+in the right place, in the wrong place or not in the word. A third card on the Puzzles menu.
 
 - **Words are data; the save stores topic ids and a position, never a word**, as the quiz does, so
   the lists can change in any release with no migration.
-- **Any full row of letters is a legal guess.** There is no dictionary to bundle, and a child is not
-  told that a spelling is not a word.
+- **Any full row of letters is a legal guess at first.** The optional last pull request limits guesses
+  to real words, from a bundled British word list, and a refused row does not use up a guess.
 - No new package; one optional profile field, `Profile.words`, with `schemaVersion` still 1.
 
 It is a minor release after phase 6 and does not move the release line.
