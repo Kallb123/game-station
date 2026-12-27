@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zibo_games/core/game_rng.dart';
+import 'package:zibo_games/core/storage/save_data.dart';
 import 'package:zibo_games/features/words/model/word_catalog.dart';
 import 'package:zibo_games/features/words/model/word_picker.dart';
 
@@ -60,9 +61,10 @@ void main() {
         // Through storage each time, as a restart between words would.
         place = currentPlace(words, place, rng);
         played.add(wordAt(words, place));
-        place = placeAfter(words, place, rng);
+        place = placeAfter(words, place, rng, found: i.isEven);
       }
       expect(played.toSet(), words.toSet());
+      expect(place.found, 5);
       if (place.next == 1) passedOver++;
       expect(wordAt(words, place), isNot(played.last));
     }
@@ -77,18 +79,21 @@ void main() {
   });
 
   test('a changed word count restarts the order under the same seed', () {
-    const stored = (seed: 5, next: 7, pool: 12);
-    expect(currentPlace(words, stored, GameRng(1)), (
-      seed: 5,
-      next: 0,
-      pool: 10,
-    ));
+    const stored = WordTopicProgress(seed: 5, next: 7, pool: 12, found: 6);
+    expect(
+      currentPlace(words, stored, GameRng(1)),
+      const WordTopicProgress(seed: 5, next: 0, pool: 10, found: 6),
+    );
   });
 
   test('a place outside the order restarts it', () {
     for (final next in [-1, 10, 400]) {
       expect(
-        currentPlace(words, (seed: 5, next: next, pool: 10), GameRng(1)).next,
+        currentPlace(
+          words,
+          WordTopicProgress(seed: 5, next: next, pool: 10),
+          GameRng(1),
+        ).next,
         0,
       );
     }
