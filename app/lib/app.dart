@@ -27,6 +27,8 @@ import 'features/sudoku/ui/sudoku_play_screen.dart';
 import 'features/tracks/ui/tracks_menu_screen.dart';
 import 'features/tracks/ui/tracks_play_screen.dart';
 import 'features/transfer/ui/transfer_screen.dart';
+import 'features/words/ui/words_menu_screen.dart';
+import 'features/words/ui/words_play_screen.dart';
 import 'routes.dart';
 
 /// The application root.
@@ -213,6 +215,8 @@ WidgetBuilder? _screenFor(RouteSettings settings) => switch (settings.name) {
   AppRoutes.sudokuPlay => _playScreen(settings.arguments),
   AppRoutes.tracks => (context) => const TracksMenuScreen(),
   AppRoutes.tracksPlay => _tracksPlayScreen(settings.arguments),
+  AppRoutes.words => (context) => const WordsMenuScreen(),
+  AppRoutes.wordsPlay => _wordsPlayScreen(settings.arguments),
   AppRoutes.arcade => (context) => const ArcadeMenuScreen(),
   AppRoutes.arcadeInvaders => (context) => const InvadersScreen(),
   AppRoutes.arcadeSnake => (context) => const SnakeScreen(),
@@ -241,6 +245,12 @@ WidgetBuilder? _playScreen(Object? arguments) => arguments is SudokuPlayArgs
 WidgetBuilder? _tracksPlayScreen(Object? arguments) =>
     arguments is TracksPlayArgs
     ? (context) => TracksPlayScreen(args: arguments)
+    : null;
+
+/// The word game's play screen for [arguments], or null when the route was
+/// pushed without a [WordsPlayArgs], for the same reason [_playScreen] checks.
+WidgetBuilder? _wordsPlayScreen(Object? arguments) => arguments is WordsPlayArgs
+    ? (context) => WordsPlayScreen(args: arguments)
     : null;
 
 /// The Quiz play screen for [arguments], or null when the route was pushed

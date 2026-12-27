@@ -42,7 +42,7 @@ blocks PRs 1 to 4. `PLAN.md`'s own release line stays at phase 6.
 | No network, no new package | `PLAN.md` §1. Words are bundled JSON parsed with `dart:convert`; `app/pubspec.yaml` gains an asset directory and no dependency. |
 | No ambient randomness | `app/test/no_random_test.dart`. Word order comes from `GameRng`, first seeded from `nowProvider`. |
 | The save stays additive | `PLAN.md` §5.2. One optional profile field with a default; `schemaVersion` stays 1 (§4.6). |
-| Touch targets | Menu buttons and *Check* are at least `AppTapTargets.primary` (72 dp). Letter keys are at least `AppTapTargets.min` (56 dp) both ways on a tablet. Phones are a stated exception, as grid cells are in Sudoku and Tracks: 26 letters do not fit at 56 dp beside a six-row board, so a key is about 41 × 56 dp on a 360 dp phone and smaller still sideways (§4.4). A wrong tap costs one *Erase*. |
+| Touch targets | Menu buttons and *Check* are at least `AppTapTargets.primary` (72 dp). Letter keys are at least `AppTapTargets.min` (56 dp) both ways on a tablet. Phones are a stated exception, as grid cells are in Sudoku and Tracks: 26 letters do not fit at 56 dp beside a six-row board, so a key is about 43 × 56 dp on a 360 dp phone and 38 × 62 dp sideways (§4.4). A wrong tap costs one *Erase*. |
 | The name is not *Wordle* | That is The New York Times' trademark. The working label is **Words**, held in one constant. |
 
 ---
@@ -76,7 +76,7 @@ words, every removed word would be a dangling reference in some child's file.
 | Take words from the quiz packs' answers | They are phrases, names and numbers up to 30 characters, chosen to answer a question. |
 | Dart `const` lists | Content would be reviewable only by someone reading Dart. The quiz settled on JSON for the same reason. |
 | Generate words in `puzzle_engine` from a numbered id | That machinery freezes output forever. A word list is meant to change. |
-| QWERTY keys | Ten columns on a 360 dp phone is about 28 dp a key. Alphabetical order in seven columns gives 41 dp, and is the order a young child knows. |
+| QWERTY keys | Ten columns on a 360 dp phone is about 28 dp a key. Alphabetical order in seven columns gives 43 dp, and is the order a young child knows. |
 | The system keyboard | Covers half the board, brings autocorrect and suggestions, and cannot show which letters have been tried. |
 | A card on the Arcade menu | It is a puzzle: nothing moves and nothing is scored. The home screen stays at three cards (`PLAN-phase-9-tracks.md` §3). |
 
@@ -197,8 +197,10 @@ meaning, American spellings, and words in the wrong topic.
 
 - The letter stays on its key after an `absent` mark, and the key stays usable: a greyed-out key
   that ignores taps looks broken, and some children will want to try it again.
-- A checked row is announced as one sentence through semantics. Until then, a cell reads its letter
-  or *empty*.
+- Each row is one stop for a screen reader, and a checked row is read out as it is marked: *Guess 1:
+  T, right place. R, wrong place. …* The row being typed reads its letters and *empty* for the rest,
+  and later rows read *empty*. *(PR 3: this first said a stop per unchecked cell, which is up to
+  forty swipes between the board and the keys.)*
 - The three mark colours are new tokens in `AppPalette`, one set per brightness, and
   `contrast_test.dart` holds the letters on them to its text floor.
 - A physical keyboard works on desktop: letters, Backspace, and Enter for *Check*.
@@ -208,16 +210,16 @@ meaning, American spellings, and words in the wrong topic.
   for a found word. There is no sound for a wrong guess.
 
 **Layout.** Portrait stacks the board, the keys and *Check*. Landscape puts the board on the left,
-the keys on the right, and *Check* in the top row. Estimates, from the 24 dp screen padding and 4 dp
-gaps, which PR 3 replaces with measurements:
+the keys on the right, and *Check* in the top row. Measured at 100 % text by
+`words_play_layout_test.dart`, with 16 dp at the sides, 8 dp above and below, and 4 dp gaps:
 
 | Window | Letter key | Board cell, 7 letters |
 |---|---|---|
-| 360 × 760 phone | 41 × 56 dp | 41 dp |
-| 360 × 640 phone | 41 × 56 dp | 29 dp |
-| 600 × 960 tablet | 75 × 56 dp | 75 dp |
-| 960 × 528 tablet | 60 × 72 dp | 60 dp |
-| 640 × 360 phone | 37 × 48 dp | 35 dp |
+| 360 × 760 phone | 43 × 56 dp | 43 dp |
+| 360 × 640 phone | 43 × 56 dp | 34 dp |
+| 600 × 960 tablet | 77 × 72 dp | 76 dp |
+| 960 × 528 tablet | 62 × 72 dp | 62 dp |
+| 640 × 360 phone | 38 × 62 dp | 38 dp |
 
 Letters in cells and on keys are sized from the cell rather than by the system text scale, as
 Sudoku's board already constrains its digits, so 200 % text cannot push the keys off the screen.
@@ -361,7 +363,7 @@ row.
 - [ ] `tool/verify.sh` is green.
 - [ ] The APK still requests no permission (`tool/check_apk_permissions.sh`, run by CI).
 - [ ] The owner has read every word (PR 1).
-- [ ] Marks can be told apart in a greyscale screenshot, day and night.
+- [x] Marks can be told apart in a greyscale screenshot, day and night (PR 3).
 - [ ] *(Device)* `words_smoke_test.dart` passes. Export the players first: running a smoke test on a
       tablet deletes its saves.
 - [ ] *(Device)* A child of about six finds at least five of ten short words.

@@ -2,8 +2,7 @@
 //
 // `load` never throws, as `QuizCatalogLoader.load` does not (`AGENTS.md`): a
 // bad pack is logged and skipped, and the content test is what makes that a CI
-// failure long before a device sees it. Nothing calls this until the screens
-// arrive (§6, PR 3).
+// failure long before a device sees it. `main.dart` calls it beside the save.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';

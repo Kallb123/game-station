@@ -5,7 +5,7 @@ codebase.
 
 **Status:** phases 1 to 5, 7 (Snake), 8 (the drawing board) and 9 (Tracks) are built; phase 6, the
 store release, is not. A home screen with three cards leads to **Puzzles**,
-which holds Sudoku and Tracks, to the **Arcade**, which holds Space Invaders and Snake, and to
+which holds Sudoku, Tracks and Words, to the **Arcade**, which holds Space Invaders and Snake, and to
 **Draw**. Progress, high scores and best times save per local profile to an atomically written JSON
 file that survives a force-quit and recovers from a corrupt one, and players can be moved between
 devices as a file. The engine generates every puzzle deterministically from an ID, and golden files
@@ -17,12 +17,14 @@ have not been run on a device. See [PLAN.md](PLAN.md) §7 for the phase order.
 
 ## What it is
 
-- **Puzzles** — one home-screen card that opens two games:
+- **Puzzles** — one home-screen card that opens three games:
   - **Sudoku** — 9x9 and 6x6, four difficulty tiers, puzzles generated deterministically from a date
     or an index, so the same puzzle appears on every device with nothing stored and nothing fetched.
   - **Tracks** — lay one track from a start to a goal so every row and column holds the number of
     pieces its clue says, on 5x5, 7x7 or 9x9 grids. The same puzzle is drawn as a train, Santa, a
     snail or water running to a wilted flower, chosen per profile; the theme is a skin, never a rule.
+  - **Words** — guess a hidden word in six tries, picking its length and topic or taking a surprise.
+    Each letter is marked as in the right place, in the wrong place or not in the word.
 - **Retro arcade** — Space Invaders and Snake (which can count with the child), driven by large
   on-screen buttons (plus keyboard on desktop).
 - **Draw** — a blank sheet and a finger, with four pencil sizes.
