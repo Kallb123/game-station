@@ -456,6 +456,7 @@ void main() {
               tracksTheme: TracksTheme.train,
               tracks: const TracksProgress(),
               quiz: const QuizProgress(),
+              words: const WordsProgress(),
               // The frozen text predates `bestSolve` too; the fixture's
               // value for it is not in the file, so it decodes empty.
               sudoku: profile.sudoku.copyWith(bestSolve: const {}),
@@ -1118,11 +1119,135 @@ void main() {
           for (final profile in fullSave().profiles)
             profile.copyWith(
               quiz: profile.quiz.copyWith(maths: const QuizMathsProgress()),
+              words: const WordsProgress(),
             ),
         ],
       );
 
       expect(decodeSave(preMathsSaveJson), expected);
+    });
+  });
+
+  // `PLAN-phase-11-words.md` §4.6.
+  group('the words block', () {
+    String profileJson(Map<String, Object?>? words) => jsonEncode({
+      'schemaVersion': 1,
+      'activeProfileId': 'p1',
+      'profiles': [
+        {
+          'id': 'p1',
+          'name': 'Ana',
+          'avatar': 'fox',
+          'createdAt': '2026-08-11T10:00:00Z',
+          'words': ?words,
+        },
+      ],
+    });
+
+    WordsProgress decodeWords(Map<String, Object?>? words) =>
+        decodeSave(profileJson(words)).activeProfile.words;
+
+    const good = {'seed': 7, 'next': 3, 'pool': 12, 'found': 2};
+
+    test('the plan example decodes, and is written back as it was', () {
+      const example = {
+        'band': 'short',
+        'surpriseHint': false,
+        'topics': {
+          'animals:short': {'seed': 912873, 'next': 4, 'pool': 12, 'found': 7},
+        },
+      };
+      final words = decodeWords(example);
+      expect(words.surpriseHint, isFalse);
+      expect(
+        words.topics[WordsProgress.topicKey('animals', WordBand.short)],
+        const WordTopicProgress(seed: 912873, next: 4, pool: 12, found: 7),
+      );
+      final json =
+          jsonDecode(encodeSave(decodeSave(profileJson(example))))
+              as Map<String, Object?>;
+      final profile = (json['profiles']! as List<Object?>).first!;
+      expect((profile as Map<String, Object?>)['words'], example);
+    });
+
+    test('every field, and a topic no build knows, round trips', () {
+      final words = fullSave().profiles.first.words;
+      expect(words.topics, contains('someday-topic:medium'));
+      expect(decodeSave(encodeSave(fullSave())).profiles.first.words, words);
+    });
+
+    test('a missing block, or missing keys, read as the defaults', () {
+      expect(decodeWords(null), const WordsProgress());
+      expect(decodeWords({}), const WordsProgress());
+      expect(const WordsProgress().band, WordBand.short);
+      expect(const WordsProgress().surpriseHint, isTrue);
+      final topics = decodeWords({
+        'topics': {
+          't': {...good}..remove('found'),
+        },
+      }).topics;
+      expect(topics['t']!.found, 0);
+    });
+
+    test('a file written before the word game decodes with words defaulted '
+        'and nothing else changed', () {
+      final expected = fullSave().copyWith(
+        profiles: [
+          for (final profile in fullSave().profiles)
+            profile.copyWith(words: const WordsProgress()),
+        ],
+      );
+      expect(decodeSave(preWordsSaveJson), expected);
+    });
+
+    test('an unknown band reads as short and the rest load', () {
+      final words = decodeWords({
+        'band': 'gigantic',
+        'topics': {'t': good},
+      });
+      expect(words.band, WordBand.short);
+      expect(words.topics.keys, ['t']);
+    });
+
+    for (final (name, change) in [
+      ('a negative seed', {'seed': -1}),
+      ('a negative next', {'next': -1}),
+      ('a negative pool', {'pool': -1, 'next': -1}),
+      ('a negative found', {'found': -1}),
+      ('next beyond pool', {'next': 13}),
+    ]) {
+      test('a topic with $name is dropped and the rest load', () {
+        final words = decodeWords({
+          'band': 'long',
+          'topics': {
+            'bad': {...good, ...change},
+            'good': good,
+          },
+        });
+        expect(words.topics.keys, ['good']);
+        expect(words.band, WordBand.long);
+      });
+    }
+
+    test('a mistyped or missing field is refused and names its path', () {
+      void expectRefused(Map<String, Object?> words, String path) => expect(
+        () => decodeSave(profileJson(words)),
+        throwsA(isA<SaveFormatException>().having((e) => e.path, 'path', path)),
+      );
+      void expectTopicRefused(Map<String, Object?> topic, String field) =>
+          expectRefused({
+            'topics': {'t': topic},
+          }, 'profiles[0].words.topics.t.$field');
+
+      expectRefused({'band': 5}, 'profiles[0].words.band');
+      expectRefused({'surpriseHint': 'no'}, 'profiles[0].words.surpriseHint');
+      expectRefused({'topics': <Object?>[]}, 'profiles[0].words.topics');
+      for (final field in ['seed', 'next', 'pool', 'found']) {
+        expectTopicRefused({...good, field: 'x'}, field);
+      }
+      for (final field in ['seed', 'next', 'pool']) {
+        expectTopicRefused({...good}..remove(field), field);
+      }
     });
   });
 
@@ -1337,7 +1462,10 @@ void main() {
       final expected = fullSave().copyWith(
         profiles: [
           for (final profile in fullSave().profiles)
-            profile.copyWith(quiz: const QuizProgress()),
+            profile.copyWith(
+              quiz: const QuizProgress(),
+              words: const WordsProgress(),
+            ),
         ],
       );
 

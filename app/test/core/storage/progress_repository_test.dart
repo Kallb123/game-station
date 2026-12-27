@@ -545,6 +545,35 @@ void main() {
     });
   });
 
+  group('words', () {
+    test('updateWords changes the active profile only, and is saved', () async {
+      final store = MemorySaveStore(initial: freshSave());
+      final repository = repositoryOver(store);
+      final first = repository.activeProfile.id;
+      repository.createProfile(name: 'Bo', avatar: AvatarId.owl);
+
+      repository.updateWords((words) => words.copyWith(band: WordBand.long));
+      await repository.flush();
+
+      final saved = (await store.load()).data;
+      expect(saved.activeProfile.words.band, WordBand.long);
+      expect(
+        saved.profiles.firstWhere((p) => p.id == first).words,
+        const WordsProgress(),
+      );
+    });
+
+    test('an update that changes nothing writes nothing', () async {
+      final store = MemorySaveStore(initial: freshSave());
+      final repository = repositoryOver(store);
+
+      repository.updateWords((words) => words.copyWith(surpriseHint: true));
+      await repository.flush();
+
+      expect(store.writes, 0);
+    });
+  });
+
   group('tracks', () {
     TracksPuzzleId puzzleAt(
       int index, {

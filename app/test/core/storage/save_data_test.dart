@@ -91,6 +91,31 @@ void main() {
       expect(profile.copyWith(quiz: const QuizProgress()), isNot(profile));
     });
 
+    test('words progress compares field by field, up to the root', () {
+      const topic = WordTopicProgress(seed: 1, next: 2, pool: 3, found: 4);
+      for (final other in const [
+        WordTopicProgress(seed: 9, next: 2, pool: 3, found: 4),
+        WordTopicProgress(seed: 1, next: 9, pool: 3, found: 4),
+        WordTopicProgress(seed: 1, next: 2, pool: 9, found: 4),
+        WordTopicProgress(seed: 1, next: 2, pool: 3, found: 9),
+      ]) {
+        expect(topic, isNot(other));
+      }
+
+      final profile = fullSave().profiles.first;
+      final words = profile.words;
+      final copy = words.copyWith(topics: {...words.topics});
+      expect(copy, words);
+      expect(copy.hashCode, words.hashCode);
+      for (final changed in [
+        words.copyWith(band: WordBand.medium),
+        words.copyWith(surpriseHint: true),
+        words.copyWith(topics: const {}),
+      ]) {
+        expect(profile.copyWith(words: changed), isNot(profile));
+      }
+    });
+
     test('a difference in the Tracks fields is a difference at the root', () {
       final profile = fullSave().profiles.first;
       SaveData with_(Profile changed) =>

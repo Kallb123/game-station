@@ -1,6 +1,8 @@
 // The word bank as the rest of the app sees it: immutable values, no Flutter
 // (`PLAN-phase-11-words.md` §4.2).
 
+import '../../../core/storage/save_data.dart' show WordBand;
+
 /// A topic is offered in a band only with this many words there, so a child
 /// sees ten different words before a repeat.
 const int minWordsPerBand = 10;
@@ -12,31 +14,6 @@ const int wordPackFormat = 1;
 /// whose cells stay near 40 dp on a 360 dp phone (§2).
 const int minWordLength = 3;
 const int maxWordLength = 7;
-
-/// A choice of word length. Stored in saves by [name], so the names are frozen
-/// once shipped (§3); which lengths each covers is not.
-enum WordBand {
-  /// 3 or 4 letters, the default.
-  short(3, 4),
-
-  /// 5 letters.
-  medium(5, 5),
-
-  /// 6 or 7 letters.
-  long(6, 7);
-
-  const WordBand(this.minLength, this.maxLength);
-
-  /// The fewest letters a word in this band has.
-  final int minLength;
-
-  /// The most letters a word in this band has.
-  final int maxLength;
-
-  /// Whether [word] is in this band.
-  bool holds(String word) =>
-      word.length >= minLength && word.length <= maxLength;
-}
 
 /// One pack file: a topic and its words.
 class WordTopic {

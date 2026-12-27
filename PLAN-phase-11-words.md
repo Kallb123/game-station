@@ -256,6 +256,8 @@ Topic, buttons and results do scale.
 - An unknown band decodes to `short`. An unknown topic key is **kept**, as unknown quiz titles are,
   so a players file survives an older build. An entry with a negative number or `next` beyond `pool`
   is dropped silently.
+- `WordBand` and `WordTopicProgress` live in `save_data.dart`, as the quiz's types do, and the picker
+  takes and returns a `WordTopicProgress`, so a place in an order has one type.
 - Written through `ProgressRepository.updateWords` with the usual 500 ms debounce.
 - `transfer_codec.dart` carries it unchanged. `ProfileImportEntry.result` copies profiles field by
   field and needs `words` added; `profile_import_test.dart` fails until it is.
