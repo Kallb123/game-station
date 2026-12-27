@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "outdoors",
+  "name": "Outdoors",
+  "icon": "park",
+  "words": [
+    "sun", "sky", "mud", "tree", "rain", "snow",
+    "wind", "hill", "pond", "leaf", "moon", "star",
+    "cloud", "river", "beach", "grass", "stone", "storm",
+    "daisy", "field", "woods", "acorn", "ocean", "plant",
+    "flower", "forest", "puddle", "island", "stream", "meadow",
+    "rainbow", "thunder", "volcano", "icicle", "desert", "conker"
+  ]
+}

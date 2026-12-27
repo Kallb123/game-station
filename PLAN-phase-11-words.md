@@ -38,7 +38,7 @@ blocks PRs 1 to 4. `PLAN.md`'s own release line stays at phase 6.
 | Colour never carries a mark on its own | `AGENTS.md` and `AppPalette`'s rule. Each mark also has a badge and a spoken label (§4.4), and a widget test finds the badges by icon. |
 | No time pressure, no scary failure | `AGENTS.md`. No timer, no streak, no lost-game screen. After six guesses the word is shown in the same panel a found word gets (§4.5). |
 | Until PR 5, any full row of letters is a legal guess | The game ships without waiting for a word list. The owner wants guesses limited to real words, because that helps a child learn them, as an optional last pull request (§4.7). |
-| Every hidden word is fit for a child and spelled the British way | A person reads every word list before it merges. The lists are short enough for that: about 240 words in one table (§4.3). |
+| Every hidden word is fit for a child and spelled the British way | A person reads every word list before it merges. The lists are short enough for that: 288 words in one table (§4.3). |
 | No network, no new package | `PLAN.md` §1. Words are bundled JSON parsed with `dart:convert`; `app/pubspec.yaml` gains an asset directory and no dependency. |
 | No ambient randomness | `app/test/no_random_test.dart`. Word order comes from `GameRng`, first seeded from `nowProvider`. |
 | The save stays additive | `PLAN.md` §5.2. One optional profile field with a default; `schemaVersion` stays 1 (§4.6). |
@@ -123,15 +123,17 @@ Length alone decides which of three bands a word is in:
 
 A topic is offered in a band only with at least `minWordsPerBand` (10) words there, so a child sees
 ten different words before a repeat. Eight topics to start: Animals, Food, Home, School, Outdoors,
-Clothes, Getting about, and My body. At ten a band that is 240 words.
+Clothes, Getting about, and My body. Each starts
+with twelve words a band, 288 in all, so that one or two can be cut without hiding the band.
 
 `icon` is a name looked up in a `const` map in `words_style.dart`, because Flutter's icon
 tree-shaking rejects icons built from data. A name missing from the map fails the content test, and
 draws a plain letter glyph if it ever reaches a device.
 
 `WordCatalogLoader` follows `QuizCatalogLoader`: it loads once in `main.dart` beside the save, never
-throws, and logs and skips a bad pack. `wordCatalogProvider` defaults to an empty catalog, and the
-Puzzles menu shows the Words card only when a topic is offered.
+throws, and logs and skips a bad pack. PR 3 makes that call, with the first screen to read it.
+`wordCatalogProvider`, also PR 3's, defaults to an empty catalog, and the Puzzles menu shows the
+Words card only when a topic is offered.
 
 **The content test**, `app/test/features/words/content_test.dart`, shares its validator with the
 loader, adds the icon and file checks, and fails on:
@@ -152,7 +154,8 @@ shuffled by `GameRng(seed)`, and the word to guess is `order[next]`.
 
 - `next` advances **when a word is finished**, found or not. Leaving part-way keeps the word.
 - When `next` reaches `pool`, a new seed is drawn. If the new order starts with the word just
-  played, its first two words are swapped.
+  played, that word is passed over by starting at `next` 1. *(PR 1: the plan first said to swap the
+  first two words, but a swap is lost on restart, because only the seed and position are saved.)*
 - If the loaded word count differs from `pool`, `next` restarts at 0 under the same seed.
 - **Surprise me** picks one of the topics offered at the chosen length, evenly, passing over the
   topic just played when there is another. It then takes that topic's next word, so a word met there
@@ -166,7 +169,7 @@ shuffled by `GameRng(seed)`, and the word to guess is `order[next]`.
 since a second feature now uses it. The quiz's seeded tests passing unedited proves the move.
 
 **Reading the lists is the owner's part.** The drafts are machine-written, so PR 1's description
-carries every word, grouped by topic and band, and merging it is the approval. At 240 words that is
+carries every word, grouped by topic and band, and merging it is the approval. At 288 words that is
 about fifteen minutes. The reader looks for words a six-year-old would not know, words with a second
 meaning, American spellings, and words in the wrong topic.
 

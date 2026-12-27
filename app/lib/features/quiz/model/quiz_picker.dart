@@ -9,22 +9,11 @@ import '../../../core/storage/save_data.dart';
 import 'quiz_catalog.dart';
 import 'quiz_round.dart';
 
-/// Fisher–Yates, the one shuffle every choice in this feature goes through so
-/// the rng is consumed the same way everywhere.
-void quizShuffle<T>(List<T> items, GameRng rng) {
-  for (var i = items.length - 1; i > 0; i--) {
-    final j = rng.nextInt(i + 1);
-    final held = items[i];
-    items[i] = items[j];
-    items[j] = held;
-  }
-}
-
 /// [title]'s questions in the order seed [seed] gives: sorted by id first, so
 /// the order does not depend on how the pack file happens to list them.
 List<QuizQuestion> titleOrder(QuizTitle title, int seed) {
   final order = [...title.questions]..sort((a, b) => a.id.compareTo(b.id));
-  quizShuffle(order, GameRng(seed));
+  shuffleWith(order, GameRng(seed));
   return order;
 }
 
@@ -117,9 +106,9 @@ class QuizPicker {
     }
     if (groups.isEmpty) return null;
 
-    quizShuffle(groups, rng);
+    shuffleWith(groups, rng);
     for (final g in groups) {
-      quizShuffle(g, rng);
+      shuffleWith(g, rng);
     }
     // Rotating by series first stops four ticked Dahl books and one Narnia
     // book giving four Dahl questions in five; rotating titles within a
@@ -195,7 +184,7 @@ class QuizPicker {
     for (var w = 0; w < wrongAnswerCount; w++)
       if (w != dropped) w + 1,
   ];
-  quizShuffle(picks, rng);
+  shuffleWith(picks, rng);
   return ([for (final p in picks) texts[p]], picks.indexOf(0));
 }
 
