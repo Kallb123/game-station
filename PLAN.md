@@ -722,8 +722,9 @@ game-station/
    ├─ assets/{fonts,images,audio}/  # bundled, never fetched; licensed per file; audio/ has a
    │                                #   directory per game, tracks/ holding the four arrival motifs
    ├─ test/                         # widget tests
-   ├─ integration_test/             # on-device smoke tests, from phases 3, 4, 7 and 9 —
-   │                                #   sudoku_, invaders_, snake_ and tracks_smoke_test.dart
+   ├─ integration_test/             # on-device smoke tests, from phases 3, 4, 7, 9 and 10 —
+   │                                #   sudoku_, invaders_, snake_, tracks_ and
+   │                                #   quiz_smoke_test.dart
    └─ pubspec.yaml
 ```
 

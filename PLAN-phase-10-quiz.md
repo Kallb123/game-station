@@ -915,7 +915,9 @@ copied into §8, with every title under the threshold named — those are hidden
 - [ ] `tool/verify.sh` time before and after the phase recorded here: before ___, after ___.
 - [ ] The coverage table at the close is copied here, with every title under the threshold named.
 - [ ] A test pins every title id that exists at the close. *(PR 13.)*
-- [ ] *(Device)* `quiz_smoke_test.dart` passes on an Android phone; device named in PR 13.
+- [ ] *(Device)* `quiz_smoke_test.dart` passes on an Android phone; device named in PR 13. The test
+      exists and passes headless under `-d flutter-tester`, which is evidence and not a device run
+      (`AGENTS.md`), so this line stays open.
 - [ ] *(Device)* A six-year-old who has read or watched one launch title finds it on the shelf, ticks
       it and plays a round unaided after one demonstration.
 - [ ] *(Device)* At 100 % system text on a 360 dp phone and a Fire HD 8 sideways, every answer of
