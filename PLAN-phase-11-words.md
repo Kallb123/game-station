@@ -1,0 +1,344 @@
+# Phase 11 — Words, a word-guessing game with topics
+
+A child picks a topic, such as *Animals*, and guesses a hidden word from it. After each guess every
+letter is marked: right letter in the right place, right letter in the wrong place, or not in the
+word. Six guesses, then the word is shown whatever happened. It is the game asked for in
+[issue 133](https://github.com/Kallb123/game-station/issues/133), and a third card on the Puzzles
+menu, after Sudoku and Tracks.
+
+[`PLAN.md`](PLAN.md) is the source of truth for the project; §7 there points here. This phase copies
+two patterns from [`PLAN-phase-10-quiz.md`](PLAN-phase-10-quiz.md): content as JSON packs held to a
+content test (§4.2, §4.3), and a save that stores a place in a shuffled order and never the content
+itself (§4.6, §4.7).
+
+**Release line: PR 3.** The game is complete and playable there, with the topics in §4.2. PR 4 is
+the device pass, and nothing in §9 blocks either. `PLAN.md`'s own release line stays at phase 6.
+
+**Contents:**
+[1 Scope and constraints](#1-scope-and-constraints) ·
+[2 Non-goals](#2-non-goals) ·
+[3 Approach](#3-approach) ·
+[4 Design](#4-design) ·
+[5 Repository layout](#5-repository-layout) ·
+[6 Pull requests](#6-pull-requests) ·
+[7 Risks](#7-risks) ·
+[8 Verification checklist](#8-verification-checklist) ·
+[9 Open questions](#9-open-questions) ·
+[10 Starting order](#10-starting-order)
+
+---
+
+## 1. Scope and constraints
+
+| Constraint | Rationale and mechanism |
+|---|---|
+| The topic is on screen for the whole word | It is the clue that makes a hidden word fair to a child, and the part of the ask that differs from the newspaper game. A widget test asserts the topic's name is on the play screen. |
+| Colour never carries a mark on its own | `AGENTS.md` and `AppPalette`'s rule. Each mark also has a badge and a spoken label (§4.4), and a widget test finds the badges by icon. |
+| No time pressure, no scary failure | `AGENTS.md`. No timer, no streak, no lost-game screen. After six guesses the word is shown in the same panel a found word gets (§4.5). |
+| Any full row of letters is a legal guess | A child's near-miss spelling gets marks, which teach something, rather than a refusal, which does not. It also means no dictionary to bundle, license or vet (§3). |
+| Every hidden word is fit for a child and spelled the British way | A person reads every word list before it merges. The lists are short enough for that: about 240 words in one table (§4.3). |
+| No network, no new package | `PLAN.md` §1. Words are bundled JSON parsed with `dart:convert`; `app/pubspec.yaml` gains an asset directory and no dependency. |
+| No ambient randomness | `app/test/no_random_test.dart`. Word order comes from `GameRng`, first seeded from `nowProvider`. |
+| The save stays additive | `PLAN.md` §5.2. One optional profile field with a default; `schemaVersion` stays 1 (§4.6). |
+| Touch targets | Menu buttons and *Check* are at least `AppTapTargets.primary` (72 dp). Letter keys are at least `AppTapTargets.min` (56 dp) both ways on a tablet. Phones are a stated exception, as grid cells are in Sudoku and Tracks: 26 letters do not fit at 56 dp beside a six-row board, so a key is about 41 × 56 dp on a 360 dp phone and smaller still sideways (§4.4). A wrong tap costs one *Erase*. |
+| The name is not *Wordle* | That is The New York Times' trademark. The working label is **Words**, held in one constant. |
+
+---
+
+## 2. Non-goals
+
+| Not in this phase | Why |
+|---|---|
+| The letter-guessing game of [issue 132](https://github.com/Kallb123/game-station/issues/132) | A separate ask with no description yet. If it is a hangman-style game it can reuse this phase's packs, picker and letter keys. |
+| Refusing guesses that are not real words | §1 and §3. |
+| A daily word or a streak | A word a day is a reason to come back rather than a reason to play, and a missed day is a loss. |
+| Resuming a half-guessed word after leaving | A word is about two minutes. Leaving does not use the word up: the child gets the same one, with an empty board (§4.3). |
+| A hint button | The topic is the hint, and marks accumulate on the keys. §9 keeps it open for the device pass. |
+| Named series as topics (Disney, Roald Dahl and so on) | They need the private build's rules (§9). Everyday topics need none. |
+| Phrases, hyphens, accents, or words over 7 letters | A row wider than 7 has cells under 40 dp on a phone. |
+| Words typed in by a parent or child | An editor, validation screens and a second content source. |
+| Sharing a result | Nothing leaves the device. |
+
+---
+
+## 3. Approach
+
+**The load-bearing decision: the save stores topic ids, a seed and a position, never a word.** Words
+can then be added, corrected or removed in any release with no migration. What it costs is that
+topic ids and the three length names are frozen once shipped, as quiz title ids are. If a save named
+words, every removed word would be a dangling reference in some child's file.
+
+| Option | Rejected because |
+|---|---|
+| Accept only real words, from a bundled dictionary | Needs a list of tens of thousands of words with a compatible licence, a child-safety pass over all of it, and a *not a word* refusal aimed at a child who is learning to spell. Its one gain is stopping guesses like *AEIOU*, which cost the child a turn and do no harm. |
+| Accept only words from the topic | The list is hidden, so *LION* being refused because it is not on it looks like a fault. |
+| Take words from the quiz packs' answers | They are phrases, names and numbers up to 30 characters, chosen to answer a question. |
+| Dart `const` lists | Content would be reviewable only by someone reading Dart. The quiz settled on JSON for the same reason. |
+| Generate words in `puzzle_engine` from a numbered id | That machinery freezes output forever. A word list is meant to change. |
+| QWERTY keys | Ten columns on a 360 dp phone is about 28 dp a key. Alphabetical order in seven columns gives 41 dp, and is the order a young child knows. |
+| The system keyboard | Covers half the board, brings autocorrect and suggestions, and cannot show which letters have been tried. |
+| A card on the Arcade menu | It is a puzzle: nothing moves and nothing is scored. The home screen stays at three cards (`PLAN-phase-9-tracks.md` §3). |
+
+---
+
+## 4. Design
+
+### 4.1 Marks
+
+`features/words/model/word_marks.dart`, pure Dart:
+
+```dart
+enum LetterMark { absent, elsewhere, correct }   // worst to best
+List<LetterMark> markGuess(String target, String guess);
+```
+
+Two passes. The first marks every `correct` letter and counts the target's remaining letters. The
+second goes left to right, marking a letter `elsewhere` while the count for it lasts and `absent`
+after. A single pass gets repeated letters wrong, so the tests pin them:
+
+| Target | Guess | Marks |
+|---|---|---|
+| `apple` | `paper` | elsewhere, elsewhere, correct, elsewhere, absent |
+| `eagle` | `geese` | elsewhere, elsewhere, absent, absent, correct |
+
+A key shows the best mark its letter has earned, which is why the enum is ordered.
+
+### 4.2 Topic packs
+
+One file per topic under `app/assets/words/store/`, listed in menu order by `index.json`:
+
+```json
+{ "format": 1, "id": "animals", "name": "Animals", "icon": "pets",
+  "words": ["cat", "frog", "tiger", "rabbit", "giraffe"] }
+```
+
+Length alone decides which of three bands a word is in:
+
+| Band | Letters | Button |
+|---|---|---|
+| `short` (default) | 3 or 4 | *3 or 4 letters* |
+| `medium` | 5 | *5 letters* |
+| `long` | 6 or 7 | *6 or 7 letters* |
+
+A topic is offered in a band only with at least `minWordsPerBand` (10) words there, so a child sees
+ten different words before a repeat. Eight topics to start: Animals, Food, Home, School, Outdoors,
+Clothes, Getting about, and My body. At ten a band that is 240 words.
+
+`icon` is a name looked up in a `const` map in `words_style.dart`, because Flutter's icon
+tree-shaking rejects icons built from data. A name missing from the map fails the content test, and
+draws a plain letter glyph if it ever reaches a device.
+
+`WordCatalogLoader` follows `QuizCatalogLoader`: it loads once in `main.dart` beside the save, never
+throws, and logs and skips a bad pack. `wordCatalogProvider` defaults to an empty catalog, and the
+Puzzles menu shows the Words card only when a topic is offered.
+
+**The content test**, `app/test/features/words/content_test.dart`, shares its validator with the
+loader, adds the icon and file checks, and fails on:
+
+- a file not in the index, an index entry with no file, or a non-JSON file;
+- a pack that does not parse, a missing field, an unknown icon, or a `format` other than 1;
+- an id that is not its file name or does not match `^[a-z-]+$`;
+- a word that does not match `^[a-z]{3,7}$`, or appears twice in one topic;
+- a topic with no band at ten words.
+
+Each rule also runs against a broken input to prove that it fails (`AGENTS.md`). The test prints a
+topic-by-band count table for the pull request.
+
+### 4.3 Choosing a word
+
+Per topic and band the profile stores `seed`, `next` and `pool`. The band's words, sorted, are
+shuffled by `GameRng(seed)`, and the word to guess is `order[next]`.
+
+- `next` advances **when a word is finished**, found or not. Leaving part-way keeps the word.
+- When `next` reaches `pool`, a new seed is drawn. If the new order starts with the word just
+  played, its first two words are swapped.
+- If the loaded word count differs from `pool`, `next` restarts at 0 under the same seed.
+- A new topic and band is written as soon as its first word is shown, so that leaving that word
+  keeps it too.
+
+`quizShuffle` moves from `quiz_picker.dart` to `core/game_rng.dart` as `shuffleWith`, unchanged,
+since a second feature now uses it. The quiz's seeded tests passing unedited proves the move.
+
+**Reading the lists is the owner's part.** The drafts are machine-written, so PR 1's description
+carries every word, grouped by topic and band, and merging it is the approval. At 240 words that is
+about fifteen minutes. The reader looks for words a six-year-old would not know, words with a second
+meaning, American spellings, and words in the wrong topic.
+
+### 4.4 The play screen
+
+```
+ ←  Animals                 the topic, always visible
+ ┌──┬──┬──┬──┬──┐
+ │T │R │A │I │N │           six rows, one cell per letter
+ ├──┼──┼──┼──┼──┤
+ │  │  │  │  │  │
+ └──┴──┴──┴──┴──┘
+  A  B  C  D  E  F  G
+  H  I  J  K  L  M  N       7 columns × 4 rows
+  O  P  Q  R  S  T  U
+  V  W  X  Y  Z  [Erase]    Erase is two keys wide
+ [        Check        ]    disabled until the row is full
+```
+
+| Mark | Cell | Badge | Spoken |
+|---|---|---|---|
+| `correct` | green | tick | *T, right place* |
+| `elsewhere` | yellow | two-way arrow | *T, wrong place* |
+| `absent` | grey | none, letter dimmed | *T, not in the word* |
+
+- The letter stays on its key after an `absent` mark, and the key stays usable: a greyed-out key
+  that ignores taps looks broken, and some children will want to try it again.
+- A checked row is announced as one sentence through semantics. Until then, a cell reads its letter
+  or *empty*.
+- The three mark colours are new tokens in `AppPalette`, one set per brightness, and
+  `contrast_test.dart` holds the letters on them to its text floor.
+- A physical keyboard works on desktop: letters, Backspace, and Enter for *Check*.
+- Marks appear together, with no flip animation, so there is nothing for reduced motion to turn off.
+- Sound and haptics reuse what exists: `sudokuPlace` for a letter, `sudokuErase` for *Erase*,
+  `sudokuCorrect` when a check earns a new `correct` place, `sudokuComplete` and `AppHaptics.tap()`
+  for a found word. There is no sound for a wrong guess.
+
+**Layout.** Portrait stacks the board, the keys and *Check*. Landscape puts the board on the left,
+the keys on the right, and *Check* in the top row. Estimates, from the 24 dp screen padding and 4 dp
+gaps, which PR 3 replaces with measurements:
+
+| Window | Letter key | Board cell, 7 letters |
+|---|---|---|
+| 360 × 760 phone | 41 × 56 dp | 41 dp |
+| 360 × 640 phone | 41 × 56 dp | 29 dp |
+| 600 × 960 tablet | 75 × 56 dp | 75 dp |
+| 960 × 528 tablet | 60 × 72 dp | 60 dp |
+| 640 × 360 phone | 37 × 48 dp | 35 dp |
+
+Letters in cells and on keys are
+sized from the cell rather than by the system text scale, as Sudoku's board already constrains its
+digits, so 200 % text cannot push the keys off the screen. Topic, buttons and results do scale.
+
+### 4.5 Menu and finishing a word
+
+- **Words menu**, `/words`: the three length buttons, then a button per topic offered at that
+  length, with its icon, name and *Found 7*. The chosen length is remembered. Tapping a topic starts
+  a word.
+- **Play**, `/words/play`, is pushed with a `WordsPlayArgs` naming topic and band.
+- **Finishing** replaces the keys with a panel, leaving the board in view: *You found it!* with
+  `Confetti`, or *The word was TIGER* without. Both offer **Next word** and **Back to Words**, and
+  neither counts misses. `CompletionCard` is not used, because it covers the board.
+- Leaving part-way asks nothing, because nothing is lost (§4.3).
+- The Puzzles menu's third card uses `Icons.abc` and the role colour the other two share.
+
+### 4.6 Save field
+
+```json
+"words": {
+  "band": "short",
+  "topics": { "animals:short": { "seed": 912873, "next": 4, "pool": 12, "found": 7 } }
+}
+```
+
+- `Profile.words`, a `WordsProgress`, default empty with band `short`. It is on the profile because
+  siblings read at different levels.
+- `found` only goes up. How many words were missed is not stored, because nothing shows it.
+- An unknown band decodes to `short`. An unknown topic key is **kept**, as unknown quiz titles are,
+  so a players file survives an older build. An entry with a negative number or `next` beyond `pool`
+  is dropped silently.
+- Written through `ProgressRepository.updateWords` with the usual 500 ms debounce.
+- `transfer_codec.dart` carries it unchanged. `ProfileImportEntry.result` copies profiles field by
+  field and needs `words` added; `profile_import_test.dart` fails until it is.
+
+---
+
+## 5. Repository layout
+
+```
+app/assets/words/store/          index.json and one file per topic
+app/lib/features/words/
+  model/  word_marks.dart        marking a guess
+          word_catalog.dart      topics, bands, the ten-word rule
+          word_pack.dart         parsing and validation, shared with the content test
+          word_picker.dart       seed, next and pool
+          word_session.dart      one word being guessed: rows, marks, key marks, finished
+  data/   word_catalog_loader.dart, providers.dart
+  ui/     words_menu_screen.dart, words_play_screen.dart, word_board.dart,
+          letter_keys.dart, words_style.dart
+app/integration_test/words_smoke_test.dart
+```
+
+`model/` imports nothing from Flutter, so its tests are plain `test()` calls. The directory is
+`words/store/` rather than `words/` so that a private directory can sit beside it later (§9) without
+moving a file.
+
+---
+
+## 6. Pull requests
+
+Estimates assume one developer working part time: **7–10 days** in total. The range is mostly PR 3's
+layout, which has to fit six rows and 27 keys on a small phone.
+
+**PR 1 — marks, packs and words (2–3 days).** `model/`, the loader, the content test, the
+`shuffleWith` move and the eight topics. Nothing on screen.
+**Done when:** `flutter test test/features/words` passes, including both rows of §4.1's table and a
+failing input for each content rule; the quiz's tests pass unedited; and the owner has read the
+words.
+
+**PR 2 — the save field (1 day).** `WordsProgress`, codec, repository method and import.
+**Done when:** a save written before this phase decodes with `words` at its default, a non-default
+block survives a save and a players-file round trip, and each malformed case in §4.6 has a test.
+
+**PR 3 — the screens and the card (3–4 days). Release line.** Menu, play screen, finishing panel,
+Puzzles card, colour tokens, keyboard input, smoke test, and `/words` and `/words/play` in
+`layout_sweep_test.dart`.
+**Done when:** a widget test plays a word to *You found it!* and another to *The word was …*;
+leaving part-way and returning gives the same word; no key or *Check* is off screen at 100 % or 200
+% text in any window of §4.4; and the smoke test passes with `-d flutter-tester`.
+
+**PR 4 — device pass and close (1–2 days).** Smoke test and hand play on a tablet, any tuning, then
+the closing banner here and the outcome in `PLAN.md`.
+**Done when:** every line of §8 is ticked, or carries a note saying why it is not.
+
+---
+
+## 7. Risks
+
+| Risk | Severity | Mitigation |
+|---|---|---|
+| The game is too hard for a six-year-old | High | Defaults to 3 or 4 letters with the topic showing. PR 4 watches a child play ten short words: if fewer than five are found, §9's hint is built before the phase closes. |
+| Repeated letters are marked wrongly, so the game misleads the child | High | The two-pass rule, §4.1's pinned cases, and a test over every pair of words in a band that the coloured count of a letter never exceeds its count in the target. |
+| Keys are too narrow on a phone | Medium | 41 dp is the floor in portrait, set by seven columns, and *Check* is separate, so no slip submits a guess. PR 4 tries it on a phone if one is available; otherwise the gap is recorded. |
+| An unsuitable word reaches a child | Medium | The owner reads every list before PR 1 merges. No mechanism can judge this one. |
+| A child types a rude word | Low | Accepted. It is marked like any other row, never saved, and gone with the word. |
+| The lists run out | Low | At least ten words per topic and band before a repeat. Adding words is a content-only change. |
+
+---
+
+## 8. Verification checklist
+
+- [ ] `tool/verify.sh` is green.
+- [ ] The APK still requests no permission (`tool/check_apk_permissions.sh`, run by CI).
+- [ ] The owner has read every word (PR 1).
+- [ ] Marks can be told apart in a greyscale screenshot, day and night.
+- [ ] *(Device)* `words_smoke_test.dart` passes. Export the players first: running a smoke test on a
+      tablet deletes its saves.
+- [ ] *(Device)* A child of about six finds at least five of ten short words.
+- [ ] *(Device)* Rotating part-way through a word keeps the rows already guessed.
+- [ ] *(Device)* TalkBack reads a checked row so that it can be played without seeing the colours.
+- [ ] *(Desktop)* A whole word can be played from the keyboard alone.
+
+---
+
+## 9. Open questions
+
+| Question | Default in this plan | What resolves it |
+|---|---|---|
+| Must a guess be a real word? | No (§1, §3). | The owner, before PR 1. *Yes* adds a dictionary to choose, license and vet, about 2–3 days. |
+| Are the eight topics the right ones? | §4.2's list. | The owner, by PR 1. Adding one later is content only. |
+| Topics from books and films, such as *Disney* with ELSA and ARIEL? | Not in this phase. | The owner, any time. They would go in `assets/words/private/`, bundled into the `private` flavour only, and `tool/check_quiz_audience.sh` would have to cover that path first. |
+| The game's name | *Words*. | The owner, before PR 3 ships. |
+| A hint that fills in one letter | Not built. | PR 4's play test (§7). |
+
+---
+
+## 10. Starting order
+
+1. `word_marks.dart` and its tests, repeated letters first.
+2. The pack validator and content test, against one topic, *Animals*.
+3. The other seven topics, then the word table for the owner to read.
