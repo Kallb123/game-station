@@ -7,7 +7,7 @@ publish_to: none
 # Both parts move on together, by tool/bump_version.sh, which the Android APK
 # workflow runs before a manual build. A store refuses a build number (`+N`) that
 # it has already seen.
-version: 0.5.1+16
+version: 0.6.0+17
 
 environment:
   sdk: ^3.12.2
