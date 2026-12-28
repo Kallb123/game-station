@@ -218,6 +218,7 @@ SaveData _readSave(Map<String, Object?> raw) {
 
 AppSettings _readSettings(Map<String, Object?> raw, String path) => AppSettings(
   sound: _optBool(raw, 'sound', path, true),
+  tapSounds: _optBool(raw, 'tapSounds', path, true),
   music: _optBool(raw, 'music', path, false),
   hapticsLevel: _readHapticsLevel(raw, path),
   showTimer: _optBool(raw, 'showTimer', path, false),
@@ -293,6 +294,7 @@ Profile _readProfile(Map<String, Object?> raw, String path) => Profile(
   tracksTheme: _readTracksTheme(raw, path),
   tracks: _readTracks(_optMap(raw, 'tracks', path), _at(path, 'tracks')),
   quiz: _readQuiz(_optMap(raw, 'quiz', path), _at(path, 'quiz')),
+  words: _readWords(_optMap(raw, 'words', path), _at(path, 'words')),
 );
 
 /// Reads `snakeCounting`, defaulting to [SnakeCounting.ones] both when the key
@@ -597,6 +599,48 @@ QuizMathsProgress _readQuizMaths(Map<String, Object?> raw, String path) {
   );
 }
 
+/// Reads the word game's block by the quiz block's rule: a wrong type is a
+/// format error, a value of the right type that makes no sense is dropped
+/// (`PLAN-phase-11-words.md` §4.6).
+///
+/// A band name this build does not know reads as [WordBand.short], which costs
+/// a child a tap. A topic entry with a negative number, or with `next` beyond
+/// `pool`, is dropped, and that topic starts a fresh order. Topic keys are kept
+/// whatever they say.
+WordsProgress _readWords(Map<String, Object?> raw, String path) {
+  final bandName = raw['band'] == null
+      ? null
+      : _string(raw['band'], _at(path, 'band'));
+  final topics = _readMapOf(
+    _optMap(raw, 'topics', path),
+    _at(path, 'topics'),
+    _readWordTopic,
+  );
+  return WordsProgress(
+    band: WordBand.values.asNameMap()[bandName] ?? WordBand.short,
+    surpriseHint: _optBool(raw, 'surpriseHint', path, true),
+    topics: {
+      for (final entry in topics.entries)
+        if (_wordTopicFits(entry.value)) entry.key: entry.value,
+    },
+  );
+}
+
+WordTopicProgress _readWordTopic(Map<String, Object?> raw, String path) =>
+    WordTopicProgress(
+      seed: _int(_required(raw, 'seed', path), _at(path, 'seed')),
+      next: _int(_required(raw, 'next', path), _at(path, 'next')),
+      pool: _int(_required(raw, 'pool', path), _at(path, 'pool')),
+      found: _optInt(raw, 'found', path, 0),
+    );
+
+bool _wordTopicFits(WordTopicProgress entry) =>
+    entry.seed >= 0 &&
+    entry.next >= 0 &&
+    entry.pool >= 0 &&
+    entry.found >= 0 &&
+    entry.next <= entry.pool;
+
 DailyStreak _readStreak(Map<String, Object?> raw, String path) => DailyStreak(
   current: _optInt(raw, 'current', path, 0),
   best: _optInt(raw, 'best', path, 0),
@@ -656,6 +700,7 @@ Map<String, Object?> _writeSave(SaveData data) => {
 
 Map<String, Object?> _writeSettings(AppSettings settings) => {
   'sound': settings.sound,
+  'tapSounds': settings.tapSounds,
   'music': settings.music,
   'hapticsLevel': settings.hapticsLevel.name,
   'showTimer': settings.showTimer,
@@ -674,6 +719,7 @@ Map<String, Object?> _writeProfile(Profile profile) => {
   'draw': _writeDraw(profile.draw),
   'tracks': _writeTracks(profile.tracks),
   'quiz': _writeQuiz(profile.quiz),
+  'words': _writeWords(profile.words),
   'mistakeFeedback': profile.mistakeFeedback.name,
   'arcadeEasyMode': profile.arcadeEasyMode,
   'arcadeAutoFire': profile.arcadeAutoFire,
@@ -721,6 +767,19 @@ Map<String, Object?> _writeQuizTitle(QuizTitleProgress title) => {
   'pool': title.pool,
   'rounds': title.rounds,
   'best': title.best,
+};
+
+Map<String, Object?> _writeWords(WordsProgress words) => {
+  'band': words.band.name,
+  'surpriseHint': words.surpriseHint,
+  'topics': _sorted(words.topics, _writeWordTopic),
+};
+
+Map<String, Object?> _writeWordTopic(WordTopicProgress topic) => {
+  'seed': topic.seed,
+  'next': topic.next,
+  'pool': topic.pool,
+  'found': topic.found,
 };
 
 Map<String, Object?> _writeSudoku(SudokuProgress sudoku) => {

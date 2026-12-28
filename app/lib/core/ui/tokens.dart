@@ -228,6 +228,30 @@ abstract final class AppQuizSizes {
   static const double counterMaxScale = 1.25;
 }
 
+/// Sizes of the word game's play screen (`PLAN-phase-11-words.md` §4.4).
+abstract final class AppWordSizes {
+  /// 4 dp — between two cells of the board and between two letter keys.
+  static const double gap = AppSpacing.xs;
+
+  /// 80 dp — the largest a board cell gets, so that a three-letter word on a
+  /// tablet is a board rather than a wall.
+  static const double cellMax = 80;
+
+  /// 80 dp — the widest a letter key gets.
+  static const double keyMaxWidth = 80;
+
+  /// A letter's height as a share of its cell or key's shorter side. Letters
+  /// are sized this way instead of by the text scale: 200 % text would push
+  /// the keys off a phone.
+  static const double letterShare = 0.5;
+
+  /// A mark badge's size as a share of the same side.
+  static const double badgeShare = 0.36;
+}
+
+/// A mark's fill, and the letter and badge drawn on it.
+typedef MarkColors = ({Color fill, Color ink});
+
 /// A seed colour per surface role, for one brightness.
 ///
 /// Roles rather than literal colours: `sudoku` is "the colour Sudoku is", so
@@ -245,6 +269,9 @@ final class AppPalette {
     required this.arcade,
     required this.draw,
     required this.notice,
+    required this.markCorrect,
+    required this.markElsewhere,
+    required this.markAbsent,
     required this.avatarSwatches,
   });
 
@@ -265,6 +292,19 @@ final class AppPalette {
   /// child caused.
   final Color notice;
 
+  /// A guessed letter in its right place (`PLAN-phase-11-words.md` §4.4).
+  ///
+  /// The three marks are finished colours rather than seeds, unlike the roles
+  /// above: a tonal scheme built from a yellow seed comes out brown or cream,
+  /// and "yellow" is what a child is told to look for.
+  final MarkColors markCorrect;
+
+  /// A guessed letter that is in the word, but not there.
+  final MarkColors markElsewhere;
+
+  /// A guessed letter that is not in the word.
+  final MarkColors markAbsent;
+
   /// One seed per avatar, assigned by position: the avatar at index `i` of the
   /// saved enum takes the swatch at index `i` (`avatars.dart` owns that
   /// mapping, and asserts the two lengths agree).
@@ -284,6 +324,9 @@ final class AppPalette {
     arcade: Color(0xFF8E3FBF),
     draw: Color(0xFFC2410C),
     notice: Color(0xFFB4690E),
+    markCorrect: (fill: Color(0xFF2E7D32), ink: Color(0xFFFFFFFF)),
+    markElsewhere: (fill: Color(0xFFF5C52E), ink: Color(0xFF2B2100)),
+    markAbsent: (fill: Color(0xFFD3D6DB), ink: Color(0xFF50555C)),
     avatarSwatches: <Color>[
       Color(0xFFD24B2E),
       Color(0xFFC98A12),
@@ -304,6 +347,11 @@ final class AppPalette {
     arcade: Color(0xFFC08FE0),
     draw: Color(0xFFE8955F),
     notice: Color(0xFFE0A85C),
+    // The day green: a lighter one is the same grey as the yellow to someone
+    // who sees neither.
+    markCorrect: (fill: Color(0xFF2E7D32), ink: Color(0xFFFFFFFF)),
+    markElsewhere: (fill: Color(0xFFE8C44A), ink: Color(0xFF2B2100)),
+    markAbsent: (fill: Color(0xFF33373D), ink: Color(0xFFA3A9B1)),
     avatarSwatches: <Color>[
       Color(0xFFE8907B),
       Color(0xFFE0BB63),

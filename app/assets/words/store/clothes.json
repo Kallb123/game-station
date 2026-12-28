@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "clothes",
+  "name": "Clothes",
+  "icon": "checkroom",
+  "words": [
+    "hat", "cap", "tie", "bib", "sock", "shoe",
+    "boot", "coat", "belt", "vest", "hood", "kilt",
+    "shirt", "skirt", "dress", "jeans", "scarf", "glove",
+    "apron", "cloak", "beret", "tiara", "shawl", "welly",
+    "jumper", "jacket", "tights", "pyjamas", "mittens", "slipper",
+    "sandal", "leotard", "helmet", "onesie", "uniform", "pocket"
+  ]
+}

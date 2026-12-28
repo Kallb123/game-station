@@ -4,9 +4,9 @@ description: >-
   retro arcade games, with progress that persists across sessions.
 publish_to: none
 
-# The version is bumped by hand, per release. The build number is not: every
-# stamped build gets a new one from tool/build_defines.sh, which ignores the `+N`
-# here and appends its own number to the version (0.5.1 becomes 0.5.1.2005).
+# Both parts move on together, by tool/bump_version.sh, which the Android APK
+# workflow runs before a manual build. A store refuses a build number (`+N`) that
+# it has already seen.
 version: 0.5.1+16
 
 environment:
@@ -91,6 +91,10 @@ flutter:
     - assets/audio/arcade/
     - assets/audio/snake/
     - assets/audio/tracks/
+    # The word game's topics (PLAN-phase-11-words.md §4.2).
+    - assets/words/store/
+    # Every word a guess may be, with the licence it ships under (§4.7).
+    - assets/words/dictionary/
     # The quiz bank (PLAN-phase-10-quiz.md §4.9). `private` is flavour-tagged
     # from its first commit so that no build ever carries it untagged. Only
     # `--flavor private` (Android) bundles the private directory; every other

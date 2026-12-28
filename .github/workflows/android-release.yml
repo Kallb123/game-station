@@ -5,7 +5,7 @@ name: Android release APK
 # expiry. It builds from the release's tag rather than reusing an earlier run:
 # the package on a release should be reproducible from the tag it claims.
 #
-# Separate from android-apk.yml because attaching needs `contents: write`, and a
+# Separate from android-build.yml because attaching needs `contents: write`, and a
 # called workflow may only narrow the caller's token, never widen it. Keeping
 # the write here means CI can go on calling the build with a read-only token.
 on:
@@ -29,7 +29,7 @@ jobs:
   # the previous release is the whole complaint.
   build:
     name: Build
-    uses: ./.github/workflows/android-apk.yml
+    uses: ./.github/workflows/android-build.yml
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -59,27 +59,15 @@ jobs:
           name: ${{ needs.build.outputs.apk }}
           path: dist
 
-      # A re-run builds a new version, so its APK has a new name. The ones
-      # attached by earlier runs are removed, after the upload has succeeded, so
-      # the release always offers exactly one. Only names this workflow writes
-      # are matched; anything attached by hand stays. `gh` is
-      # preinstalled on the runner and needs no extra action.
+      # --clobber so a re-run replaces the asset rather than failing on the
+      # name; the tag is fixed, so the APK it names is the only one that can be
+      # right. `gh` is preinstalled on the runner and needs no extra action.
       - name: Attach the APK to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
-          set -euo pipefail
           gh release upload "$TAG" dist/*.apk --clobber --repo "$GITHUB_REPOSITORY"
-
-          new=$(basename dist/*.apk)
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
-            while IFS= read -r asset; do
-              if [[ "$asset" == game-station-*.apk && "$asset" != "$new" ]]; then
-                gh release delete-asset "$TAG" "$asset" --yes --repo "$GITHUB_REPOSITORY"
-              fi
-            done
-
           echo "Attached to release $TAG:"
           ls -lh dist
 

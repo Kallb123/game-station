@@ -8,8 +8,7 @@ import 'package:zibo_games/core/audio/motif.dart';
 import 'package:zibo_games/core/storage/save_data.dart';
 
 /// Records every [Motif] played or looped, in order, instead of making a
-/// sound. `sound: false` in [applySettings] silences it exactly as the real
-/// wrapper is silenced, so a test can assert an empty log rather than reading
+/// sound. [applySettings] silences it exactly as it does the real wrapper, so a test can assert an empty log rather than reading
 /// the setting itself.
 class RecordingAudio implements AppAudio {
   final List<Motif> played = [];
@@ -18,18 +17,18 @@ class RecordingAudio implements AppAudio {
   final List<double> gains = [];
   final Set<Motif> looping = {};
   final Set<Motif> preloaded = {};
-  bool _sound = true;
+  AppSettings _settings = const AppSettings();
 
   @override
   void play(Motif motif, {double gain = 1.0}) {
-    if (!_sound) return;
+    if (!motif.isAllowedBy(_settings)) return;
     played.add(motif);
     gains.add(gain);
   }
 
   @override
   void startLoop(Motif motif) {
-    if (!_sound) return;
+    if (!motif.isAllowedBy(_settings)) return;
     looping.add(motif);
   }
 
@@ -43,5 +42,5 @@ class RecordingAudio implements AppAudio {
   void preload(Iterable<Motif> motifs) => preloaded.addAll(motifs);
 
   @override
-  void applySettings(AppSettings settings) => _sound = settings.sound;
+  void applySettings(AppSettings settings) => _settings = settings;
 }

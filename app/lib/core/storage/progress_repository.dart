@@ -81,6 +81,7 @@ class ProfileImportEntry {
     tracksTheme: incoming.tracksTheme,
     tracks: incoming.tracks,
     quiz: incoming.quiz,
+    words: incoming.words,
   );
 }
 
@@ -464,6 +465,17 @@ class ProgressRepository extends ChangeNotifier {
   /// shelf tick is.
   void updateQuizMaths(QuizMathsProgress Function(QuizMathsProgress) update) =>
       updateQuiz((quiz) => quiz.copyWith(maths: update(quiz.maths)));
+
+  // --- words -------------------------------------------------------------
+
+  /// Replaces the active profile's word game with what [update] makes of it:
+  /// a word finished, a length chosen, the hint toggled
+  /// (`PLAN-phase-11-words.md` §4.6).
+  void updateWords(WordsProgress Function(WordsProgress) update) =>
+      _replaceProfile(
+        _data.activeProfileId,
+        (profile) => profile.copyWith(words: update(profile.words)),
+      );
 
   // --- tracks ------------------------------------------------------------
 

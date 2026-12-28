@@ -16,10 +16,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zibo_games/core/clock.dart';
 import 'package:zibo_games/core/storage/save_store.dart';
@@ -30,6 +28,7 @@ import 'package:zibo_games/features/quiz/ui/quiz_style.dart';
 import 'package:zibo_games/routes.dart';
 
 import '../../../app_harness.dart';
+import '../../../roboto.dart';
 
 /// Three answers of exactly [maxAnswerLength] characters, ordinary words. A
 /// cap is only as good as the words it was measured with: three answers of
@@ -46,7 +45,12 @@ const _atAnswerCap = [
 List<({String q, List<String> answers})> _realBank() {
   final out = <({String q, List<String> answers})>[];
   for (final dir in ['assets/quiz/store', 'assets/quiz/private']) {
-    for (final file in Directory(dir).listSync().whereType<File>()) {
+    // Sorted, because `listSync` returns whatever order the filesystem holds.
+    // Ties for the longest text are settled by that order, so without this the
+    // group below tests different words on different machines.
+    final files = Directory(dir).listSync().whereType<File>().toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
+    for (final file in files) {
       if (!file.path.endsWith('.json') || file.path.endsWith('index.json')) {
         continue;
       }
@@ -306,32 +310,8 @@ String _questionOf(int length) {
   return '${used.join(' ')}?';
 }
 
-/// Roboto, the face Android draws the app in, loaded for the test. `flutter
-/// test` otherwise draws everything in Ahem, whose glyphs are each one em wide:
-/// about twice the width of real text, so a layout test in it says "does not
-/// fit" about text that fits comfortably on a phone.
-///
-/// Read from the Flutter SDK's own `material_fonts` artifact rather than
-/// committed here: the pinned SDK fixes the version, and CI's SDK has the same
-/// files. A missing file fails the test rather than silently measuring Ahem.
-Future<void> _loadRoboto() async {
-  final root = Platform.environment['FLUTTER_ROOT'];
-  if (root == null) fail('FLUTTER_ROOT is unset; run this under flutter test');
-  final dir = '$root/bin/cache/artifacts/material_fonts';
-  final loader = FontLoader('Roboto');
-  // Medium because Material 3 draws button labels at w500.
-  for (final name in ['Regular', 'Medium', 'Bold']) {
-    final file = File('$dir/Roboto-$name.ttf');
-    if (!file.existsSync()) fail('no ${file.path}');
-    loader.addFont(
-      file.readAsBytes().then((bytes) => ByteData.view(bytes.buffer)),
-    );
-  }
-  await loader.load();
-}
-
 void main() {
-  setUpAll(_loadRoboto);
+  setUpAll(loadRoboto);
 
   test('the caps used below are the caps in the catalog', () {
     expect(_questionOf(maxQuestionLength).length, maxQuestionLength);

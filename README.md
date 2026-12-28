@@ -5,7 +5,7 @@ codebase.
 
 **Status:** phases 1 to 5, 7 (Snake), 8 (the drawing board) and 9 (Tracks) are built; phase 6, the
 store release, is not. A home screen with three cards leads to **Puzzles**,
-which holds Sudoku and Tracks, to the **Arcade**, which holds Space Invaders and Snake, and to
+which holds Sudoku, Tracks and Words, to the **Arcade**, which holds Space Invaders and Snake, and to
 **Draw**. Progress, high scores and best times save per local profile to an atomically written JSON
 file that survives a force-quit and recovers from a corrupt one, and players can be moved between
 devices as a file. The engine generates every puzzle deterministically from an ID, and golden files
@@ -17,12 +17,14 @@ have not been run on a device. See [PLAN.md](PLAN.md) §7 for the phase order.
 
 ## What it is
 
-- **Puzzles** — one home-screen card that opens two games:
+- **Puzzles** — one home-screen card that opens three games:
   - **Sudoku** — 9x9 and 6x6, four difficulty tiers, puzzles generated deterministically from a date
     or an index, so the same puzzle appears on every device with nothing stored and nothing fetched.
   - **Tracks** — lay one track from a start to a goal so every row and column holds the number of
     pieces its clue says, on 5x5, 7x7 or 9x9 grids. The same puzzle is drawn as a train, Santa, a
     snail or water running to a wilted flower, chosen per profile; the theme is a skin, never a rule.
+  - **Words** — guess a hidden word in six tries, picking its length and topic or taking a surprise.
+    Each letter is marked as in the right place, in the wrong place or not in the word.
 - **Retro arcade** — Space Invaders and Snake (which can count with the child), driven by large
   on-screen buttons (plus keyboard on desktop).
 - **Draw** — a blank sheet and a finger, with four pencil sizes.
@@ -87,9 +89,16 @@ Desktop Linux builds need `clang cmake ninja-build pkg-config libgtk-3-dev liblz
 
 The **Android APK** workflow builds the release APK and uploads it, so a device can be handed a
 build without a store account or a local Flutter install. Run it from the Actions tab on any branch,
-or take the artifact from the CI run of any pull request — CI calls the same workflow rather than
-building its own, so the two are the same package. Download it from the run's **Artifacts** section
+or take the artifact from the CI run of any pull request — both call `android-build.yml`, so the two
+are the same package. Download it from the run's **Artifacts** section
 and `adb install -r game-station-<version>-<commit>.apk`, or copy it to the device and open it.
+
+A manual run bumps the version first, `0.5.1+16` to `0.5.2+17`, because a store refuses a version
+code it has already seen. Untick **bump** to build the version as it is.
+[`tool/bump_version.sh`](tool/bump_version.sh) makes the change and the workflow commits it to the
+branch being built. `main` takes changes only through a pull request, so there the workflow opens one
+and merges it, which needs *Allow GitHub Actions to create and approve pull requests* ticked under
+Settings → Actions → General. CI and release builds do not bump.
 
 Publishing a GitHub release builds the APK from that release's tag and attaches it to the release
 page, where it needs no login and does not expire — the **Android release APK** workflow, which can
@@ -111,7 +120,7 @@ cd app && flutter build apk --release --flavor private $(../tool/build_defines.s
 
 This produces `app-private-release.apk`, which also carries the private quiz packs
 (`assets/quiz/private/`). It has the same app id and signing as the store build, but its version code
-is the store's plus 1,000,000,000 (`PLAN-phase-10-quiz.md` §4.9). **Never publish it**: it is for the
+is the store's plus 50,000 (`PLAN-phase-10-quiz.md` §4.9). **Never publish it**: it is for the
 family's tablets, through the Amazon Appstore's Live App Testing track. CI builds it on every run and
 checks it, and uploads it only from a manual run of the Android APK workflow with **private** ticked.
 The settings footer says *home build* on it.
@@ -124,17 +133,13 @@ one without an uninstall either, because of the version code. See
 
 ### Which build is this?
 
-The bottom of the settings screen names the running build — `Version 0.5.1.2005 · built 28 Dec
-2026, 09:25 UTC` — so a device can answer the question without a store listing.
+The bottom of the settings screen names the running build — `Version 0.1.0+1 · built 15 Aug 2026,
+13:07 UTC` — so a device can answer the question without a store listing.
 
-**Every build gets a new version name and version code**, so there is nothing to bump before running
-the Android APK workflow. The last part of the version is the version code: the minutes since
-27 December 2026, when the build started. The part before it is `version:` in `app/pubspec.yaml`,
-still set by hand for a release; the `+N` there is ignored.
-
-[`tool/build_defines.sh`](tool/build_defines.sh) works the version out and emits it as build flags,
-along with the two compile-time `--dart-define`s the footer reads. The Android APK workflow calls it,
-so every uploaded and released package is stamped. A build made without it —
+Both halves are compile-time `--dart-define`s rather than a plugin, and
+[`tool/build_defines.sh`](tool/build_defines.sh) emits them, reading the version from
+`app/pubspec.yaml` so the footer, the APK's file name and pubspec cannot disagree. The Android APK
+workflow calls it, so every uploaded and released package is stamped. A build made without it —
 `flutter run`, `flutter test`, a plain local `flutter build` — says **Development build** instead:
 
 ```sh

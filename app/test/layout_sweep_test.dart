@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:puzzle_engine/puzzle_engine.dart';
 import 'package:zibo_games/core/clock.dart';
 import 'package:zibo_games/core/storage/providers.dart';
+import 'package:zibo_games/core/storage/save_data.dart' show WordBand;
 import 'package:zibo_games/core/storage/save_store.dart';
 import 'package:zibo_games/core/ui/layout.dart';
 import 'package:zibo_games/features/arcade/arcade_menu_screen.dart'
@@ -40,12 +41,15 @@ import 'package:zibo_games/features/tracks/data/providers.dart';
 import 'package:zibo_games/features/tracks/skins/track_skin.dart';
 import 'package:zibo_games/features/tracks/ui/tracks_board.dart';
 import 'package:zibo_games/features/tracks/ui/tracks_play_screen.dart';
+import 'package:zibo_games/features/words/data/providers.dart';
+import 'package:zibo_games/features/words/ui/words_play_screen.dart';
 import 'package:zibo_games/routes.dart';
 
 import 'app_harness.dart';
 import 'features/quiz/quiz_fixtures.dart';
 import 'features/sudoku/puzzle_fixtures.dart';
 import 'features/tracks/tracks_puzzle_fixtures.dart';
+import 'features/words/word_bank_check.dart';
 
 /// The window sizes `PLAN-phase-5.md` §4.8 names — a phone, the same phone
 /// turned on its side, and a tablet, an `834x1112` window being
@@ -66,8 +70,8 @@ const Map<String, Size> _sweepSizes = {
 };
 
 /// Every route, and the arguments it needs to be pushed with — every one but
-/// [AppRoutes.sudokuPlay], [AppRoutes.tracksPlay], [AppRoutes.drawSheet] and
-/// [AppRoutes.quizPlay] takes none (`routes.dart`).
+/// [AppRoutes.sudokuPlay], [AppRoutes.tracksPlay], [AppRoutes.drawSheet],
+/// [AppRoutes.quizPlay] and [AppRoutes.wordsPlay] takes none (`routes.dart`).
 Map<String, Object?> _sweepRoutes(PuzzleId puzzleId) => {
   AppRoutes.home: null,
   AppRoutes.profiles: null,
@@ -80,6 +84,9 @@ Map<String, Object?> _sweepRoutes(PuzzleId puzzleId) => {
   AppRoutes.tracksPlay: TracksPlayArgs(
     TracksPuzzleId.parse('tracks:9x9:easy:0'),
   ),
+  AppRoutes.words: null,
+  // The longest words, whose cells are the smallest.
+  AppRoutes.wordsPlay: const WordsPlayArgs.topic(WordBand.long, 'animals'),
   AppRoutes.arcade: null,
   AppRoutes.arcadeInvaders: null,
   AppRoutes.arcadeSnake: null,
@@ -147,6 +154,9 @@ void main() {
               // Five titles of 24 questions: enough for the shelf and the
               // pick list to scroll, which is what a narrow window strains.
               quizCatalogProvider.overrideWithValue(fixtureCatalog()),
+              wordCatalogProvider.overrideWithValue(
+                readWordBank(Directory('assets/words/store')),
+              ),
             ],
           );
 

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "school",
+  "name": "School",
+  "icon": "school",
+  "words": [
+    "pen", "art", "sum", "book", "bell", "desk",
+    "hall", "glue", "quiz", "page", "word", "read",
+    "chalk", "paper", "paint", "maths", "class", "lunch",
+    "ruler", "story", "pupil", "music", "board", "write",
+    "pencil", "crayon", "teacher", "library", "lesson", "folder",
+    "reading", "writing", "number", "letter", "history", "science"
+  ]
+}

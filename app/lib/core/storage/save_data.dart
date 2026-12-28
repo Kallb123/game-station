@@ -128,6 +128,7 @@ enum HapticsLevel {
 class AppSettings {
   const AppSettings({
     this.sound = true,
+    this.tapSounds = true,
     this.music = false,
     this.hapticsLevel = HapticsLevel.low,
     this.showTimer = false,
@@ -139,6 +140,12 @@ class AppSettings {
   /// Sound effects, consumed by `core/audio/app_audio.dart`
   /// (`PLAN-phase-5.md` §1).
   final bool sound;
+
+  /// Whether a tap that only puts something down or takes it back makes a
+  /// sound: a letter, a digit, a piece of track. Off leaves the sounds that say
+  /// how it went. Means nothing while [sound] is off. `Motif.isTap` says which
+  /// sounds these are.
+  final bool tapSounds;
 
   /// Background music. No control is drawn for it and nothing reads it: the
   /// app has no music at all (`PLAN-phase-5.md` §3.4, §4.6). Kept, unread, at
@@ -170,6 +177,7 @@ class AppSettings {
 
   AppSettings copyWith({
     bool? sound,
+    bool? tapSounds,
     bool? music,
     HapticsLevel? hapticsLevel,
     bool? showTimer,
@@ -178,6 +186,7 @@ class AppSettings {
     bool? allowPhotoImport,
   }) => AppSettings(
     sound: sound ?? this.sound,
+    tapSounds: tapSounds ?? this.tapSounds,
     music: music ?? this.music,
     hapticsLevel: hapticsLevel ?? this.hapticsLevel,
     showTimer: showTimer ?? this.showTimer,
@@ -190,6 +199,7 @@ class AppSettings {
   bool operator ==(Object other) =>
       other is AppSettings &&
       other.sound == sound &&
+      other.tapSounds == tapSounds &&
       other.music == music &&
       other.hapticsLevel == hapticsLevel &&
       other.showTimer == showTimer &&
@@ -200,6 +210,7 @@ class AppSettings {
   @override
   int get hashCode => Object.hash(
     sound,
+    tapSounds,
     music,
     hapticsLevel,
     showTimer,
@@ -753,6 +764,119 @@ class QuizProgress {
       Object.hash(_setHash(known), _mapHash(titles), mixed, maths);
 }
 
+/// A choice of word length in the word game (`PLAN-phase-11-words.md` §4.2).
+///
+/// Here rather than in the feature because a profile stores the child's choice,
+/// by [name]: the names are frozen once shipped (§3). Which lengths each covers
+/// is not.
+enum WordBand {
+  /// 3 or 4 letters, the default.
+  short(3, 4),
+
+  /// 5 letters.
+  medium(5, 5),
+
+  /// 6 or 7 letters.
+  long(6, 7);
+
+  const WordBand(this.minLength, this.maxLength);
+
+  /// The fewest letters a word in this band has.
+  final int minLength;
+
+  /// The most letters a word in this band has.
+  final int maxLength;
+
+  /// Whether [word] is in this band.
+  bool holds(String word) =>
+      word.length >= minLength && word.length <= maxLength;
+}
+
+/// One topic and band's place in its shuffled word order, plus how many of its
+/// words have been found (`PLAN-phase-11-words.md` §4.3, §4.6).
+///
+/// The words, sorted, are shuffled by `GameRng(seed)`; [next] is the index of
+/// the word being played and [pool] how many words the order was built over. No
+/// word is stored, so the lists can change in any release.
+class WordTopicProgress {
+  const WordTopicProgress({
+    required this.seed,
+    required this.next,
+    required this.pool,
+    this.found = 0,
+  });
+
+  /// Seeds the shuffle of the words.
+  final int seed;
+
+  /// The index in the order of the word being played.
+  final int next;
+
+  /// How many words the order was built over.
+  final int pool;
+
+  /// Words found so far. Only goes up; words missed are not counted, because
+  /// nothing shows them.
+  final int found;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WordTopicProgress &&
+      other.seed == seed &&
+      other.next == next &&
+      other.pool == pool &&
+      other.found == found;
+
+  @override
+  int get hashCode => Object.hash(seed, next, pool, found);
+}
+
+/// One profile's word game: its choices and its place in each topic
+/// (`PLAN-phase-11-words.md` §4.6).
+class WordsProgress {
+  const WordsProgress({
+    this.band = WordBand.short,
+    this.surpriseHint = true,
+    this.topics = const {},
+  });
+
+  /// The word length last chosen.
+  final WordBand band;
+
+  /// Whether *Surprise me* shows the topic it picked.
+  final bool surpriseHint;
+
+  /// [topicKey] to the place in that topic and band. A key this build does not
+  /// know is kept, as unknown ids in [QuizProgress.known] are, so a players
+  /// file survives passing through an older build.
+  final Map<String, WordTopicProgress> topics;
+
+  /// The key [topics] holds one topic and band under: `"animals:short"`. Beside
+  /// the field so that its writer and its readers cannot spell it two ways.
+  static String topicKey(String topicId, WordBand band) =>
+      '$topicId:${band.name}';
+
+  WordsProgress copyWith({
+    WordBand? band,
+    bool? surpriseHint,
+    Map<String, WordTopicProgress>? topics,
+  }) => WordsProgress(
+    band: band ?? this.band,
+    surpriseHint: surpriseHint ?? this.surpriseHint,
+    topics: topics ?? this.topics,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is WordsProgress &&
+      other.band == band &&
+      other.surpriseHint == surpriseHint &&
+      _mapEquals(other.topics, topics);
+
+  @override
+  int get hashCode => Object.hash(band, surpriseHint, _mapHash(topics));
+}
+
 /// One entry in a game's high-score table.
 ///
 /// `PLAN.md` §4.3 lists the profile as part of an entry; it is the profile that
@@ -945,6 +1069,7 @@ class Profile {
     this.tracksTheme = TracksTheme.train,
     this.tracks = const TracksProgress(),
     this.quiz = const QuizProgress(),
+    this.words = const WordsProgress(),
   }) : assert(createdAt.isUtc, 'createdAt must be UTC');
 
   /// `"p1"`, `"p2"`, … — a counter, never random and never a clock reading, so
@@ -998,6 +1123,10 @@ class Profile {
   /// tablet have read different books (`PLAN-phase-10-quiz.md` §4.7).
   final QuizProgress quiz;
 
+  /// This profile's word game. On the profile because siblings read at
+  /// different levels (`PLAN-phase-11-words.md` §4.6).
+  final WordsProgress words;
+
   Profile copyWith({
     String? name,
     AvatarId? avatar,
@@ -1012,6 +1141,7 @@ class Profile {
     TracksTheme? tracksTheme,
     TracksProgress? tracks,
     QuizProgress? quiz,
+    WordsProgress? words,
   }) => Profile(
     id: id,
     name: name ?? this.name,
@@ -1028,6 +1158,7 @@ class Profile {
     tracksTheme: tracksTheme ?? this.tracksTheme,
     tracks: tracks ?? this.tracks,
     quiz: quiz ?? this.quiz,
+    words: words ?? this.words,
   );
 
   @override
@@ -1047,7 +1178,8 @@ class Profile {
       other.snakeCounting == snakeCounting &&
       other.tracksTheme == tracksTheme &&
       other.tracks == tracks &&
-      other.quiz == quiz;
+      other.quiz == quiz &&
+      other.words == words;
 
   @override
   int get hashCode => Object.hash(
@@ -1066,6 +1198,7 @@ class Profile {
     tracksTheme,
     tracks,
     quiz,
+    words,
   );
 }
 

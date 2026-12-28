@@ -566,14 +566,10 @@ Two consequences of one app id, both checked in PR 3 rather than assumed:
   private build is never promoted: the store build is the public release, so the first store
   release after a test build would put the live version code above the test's, which is the warned
   case and the update this rule exists to prevent. So the codes differ: the private flavour sets
-  `versionCode` to the store's plus 50,000, in `build.gradle.kts`, and `android-apk.yml` fails if
+  `versionCode` to the store's plus 50,000, in `build.gradle.kts`, and `android-build.yml` fails if
   the two APKs it builds are not exactly 50,000 apart. developer.amazon.com was not reachable from
   the session that built PR 3, so the rule was read from search results quoting those pages; §8's
   device line on a real testing-track tablet is what confirms it.
-
-  *Changed on 2026-12-28:* every build now takes its version code from the clock, in minutes
-  (`tool/build_defines.sh`), instead of from `pubspec.yaml`. Store codes would pass a 50,000 offset
-  in 35 days, so the offset is now 1,000,000,000, and `android-apk.yml` checks for that.
 - **Signing.** An app installed from the Amazon Appstore carries Amazon's signature, and an APK
   sideloaded from CI carries the repository's key. Android will not replace one with the other
   without an uninstall, which deletes the save. So a tablet changes route only after exporting its
@@ -581,7 +577,7 @@ Two consequences of one app id, both checked in PR 3 rather than assumed:
 
 Once Android has product flavours, a `flutter build apk` with no `--flavor` no longer finds a single
 APK, so CI and `README.md` pass `--flavor store` and the artifact becomes `app-store-release.apk`.
-Every reference to `app-release.apk` — `android-apk.yml`, the usage comments in
+Every reference to `app-release.apk` — `android-build.yml`, the usage comments in
 `check_apk_permissions.sh` and `apk_signing_cert.sh`, `README.md` — moves with it in the same pull
 request. PR 3 records what an unflagged Android build does in practice; if it quietly produces a
 private build rather than failing, PR 3 fixes that before merging, because the safe direction for a
@@ -613,7 +609,7 @@ has.
 `store` mode it fails on any `flutter_assets/assets/quiz/private/` entry; in `private` mode it fails
 if there is none, which proves the flavour mechanism bundled them rather than letting the store check
 pass vacuously. Its `--self-test` runs both modes against canned listings, per `AGENTS.md`'s rule
-that a guard needs its own test. `android-apk.yml` builds both flavours and checks both; it uploads
+that a guard needs its own test. `android-build.yml` builds both flavours and checks both; it uploads
 the store APK as now, and the private APK only on a `workflow_dispatch` run that asks for it — that
 artifact is what the owner uploads to Live App Testing. `android-release.yml` attaches only the store
 APK to a release.
@@ -719,7 +715,7 @@ checked questions from the later three books are now offered alongside *The Ench
 
 **PR 3 — store and private builds.** The two Android product flavours, `--flavor store` in CI and
 `README.md`, the `app-store-release.apk` rename everywhere, `tool/check_quiz_audience.sh` with its
-self-test, the private build and check in `android-apk.yml`, and the footer's *home build* (§4.9).
+self-test, the private build and check in `android-build.yml`, and the footer's *home build* (§4.9).
 **Done when:** the store APK from CI passes `check_quiz_audience.sh store` and the private APK passes
 `check_quiz_audience.sh private`; each fails the other's mode (shown in the PR description);
 `--self-test` passes; `grep -rn 'app-release.apk' .github tool README.md` prints nothing; CI's
@@ -733,7 +729,7 @@ neither passes on a listing that is not of a quiz-carrying APK, and its self-tes
 20,000-entry listing: the first draft piped `printf` into `grep -q` under `pipefail`, which fails
 intermittently on a real APK's listing when `grep` stops reading early, and that case fails against
 it every time. The cross-mode failures and the identity comparison (package name, label, and
-version codes exactly 1,000,000,000 apart) run on every CI build rather than once, so the evidence the
+version codes exactly 50,000 apart) run on every CI build rather than once, so the evidence the
 done-when asks for is in every Android log. The Android leg now builds twice; the second build
 reuses Gradle's work and took about a minute on CI against five for the first.
 
@@ -905,7 +901,7 @@ copied into §8, with every title under the threshold named — those are hidden
       prints the figure on every run, so the CI runner's number is in the app-test log. *(PR 2.)*
 - [x] `tool/check_quiz_audience.sh store` passes on CI's store APK and fails on its private APK, the
       reverse holds in `private` mode, and `--self-test` passes. *(PR 3, and every CI run after:
-      `android-apk.yml` asserts all four.)*
+      `android-build.yml` asserts all four.)*
 - [x] `grep -rn 'app-release.apk' .github tool README.md` prints nothing. *(PR 3.)*
 - [ ] A save from before PR 4 loads on the PR 13 build with `quiz` empty (fixture test in
       `save_codec_test.dart`). The fixture test exists from PR 4 (`preQuizSaveJson`).
@@ -919,7 +915,9 @@ copied into §8, with every title under the threshold named — those are hidden
 - [ ] `tool/verify.sh` time before and after the phase recorded here: before ___, after ___.
 - [ ] The coverage table at the close is copied here, with every title under the threshold named.
 - [ ] A test pins every title id that exists at the close. *(PR 13.)*
-- [ ] *(Device)* `quiz_smoke_test.dart` passes on an Android phone; device named in PR 13.
+- [ ] *(Device)* `quiz_smoke_test.dart` passes on an Android phone; device named in PR 13. The test
+      exists and passes headless under `-d flutter-tester`, which is evidence and not a device run
+      (`AGENTS.md`), so this line stays open.
 - [ ] *(Device)* A six-year-old who has read or watched one launch title finds it on the shelf, ticks
       it and plays a round unaided after one demonstration.
 - [ ] *(Device)* At 100 % system text on a 360 dp phone and a Fire HD 8 sideways, every answer of
