@@ -89,9 +89,17 @@ Desktop Linux builds need `clang cmake ninja-build pkg-config libgtk-3-dev liblz
 
 The **Android APK** workflow builds the release APK and uploads it, so a device can be handed a
 build without a store account or a local Flutter install. Run it from the Actions tab on any branch,
-or take the artifact from the CI run of any pull request — CI calls the same workflow rather than
-building its own, so the two are the same package. Download it from the run's **Artifacts** section
+or take the artifact from the CI run of any pull request — both call `android-build.yml`, so the two
+are the same package. Download it from the run's **Artifacts** section
 and `adb install -r game-station-<version>-<commit>.apk`, or copy it to the device and open it.
+
+A manual run bumps the version first, because a store refuses a version code it has already seen.
+From `0.5.1+16`, the **bump** choice gives `0.5.2+17` for patch (the default), `0.6.0+17` for minor
+and `1.0.0+17` for major; none builds the version as it is.
+[`tool/bump_version.sh`](tool/bump_version.sh) makes the change and the workflow commits it to the
+branch being built. `main` takes changes only through a pull request, so there the workflow opens one
+and merges it, which needs *Allow GitHub Actions to create and approve pull requests* ticked under
+Settings → Actions → General. CI and release builds do not bump.
 
 Publishing a GitHub release builds the APK from that release's tag and attaches it to the release
 page, where it needs no login and does not expire — the **Android release APK** workflow, which can

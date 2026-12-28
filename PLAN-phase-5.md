@@ -52,7 +52,7 @@ accessibility pass, and a layout that survives rotation and a tablet.
 | Constraint | Rationale and mechanism |
 |---|---|
 | The audio dependency drags in no network package | `PLAN.md` §2 bans `http` outright and `tool/check_offline.dart` reads the resolved graph. Settled before this plan: `minisound 3.0.1` adds four packages and no `http`; `flutter_soloud`, `audioplayers`, `assets_audio_player` and `soundpool` all resolve `http`. §3.1 has the table |
-| The installed APK requests no permission at all | `tool/check_apk_permissions.sh` fails on any `android.permission.*`, and `android-apk.yml` runs it on the release APK as the Android leg of CI. `minisound_ffi`'s own manifest declares `RECORD_AUDIO` for its recorder, which manifest-merges into the app — so the app's manifest removes it with `tools:node="remove"` (§3.2). A children's app that asks for the microphone is a listing liability and a broken promise; here it is a red build |
+| The installed APK requests no permission at all | `tool/check_apk_permissions.sh` fails on any `android.permission.*`, and `android-build.yml` runs it on the release APK as the Android leg of CI. `minisound_ffi`'s own manifest declares `RECORD_AUDIO` for its recorder, which manifest-merges into the app — so the app's manifest removes it with `tools:node="remove"` (§3.2). A children's app that asks for the microphone is a listing liability and a broken promise; here it is a red build |
 | Nothing in the app can record | The removal above is the platform half. The source half is a test asserting `lib/` never imports `package:minisound/recorder.dart` or `rec.dart`, modelled on `test/no_random_test.dart` — so reaching for the API fails before the manifest does |
 | Audio failure is silence, never a crash | `AppAudio.init` catches everything and latches into a silent state (§4.2). Linux without ALSA or PulseAudio, a locked audio device, a CI machine with no sink: a child's game must play without sound, and `AGENTS.md` forbids surfacing an internal error to the player |
 | Nothing plays with `settings.sound` false | Checked in `AppAudio`, not at the call sites: one place to test, and a new call site cannot forget. It is the only audio setting this phase consumes — there is no music, so `settings.music` gates nothing and gains no control (§4.6). A widget test asserts a muted run produces an empty motif log |
@@ -149,7 +149,7 @@ The app's own manifest removes it:
 ```
 
 `tools:node="remove"` is the merger's own mechanism, and the evidence is the built artifact rather
-than the source: CI's `build-android` leg calls `android-apk.yml`, which runs the permission check on
+than the source: CI's `build-android` leg calls `android-build.yml`, which runs the permission check on
 the release APK. If the removal ever stops working — a dependency bump, a merger change — that job
 goes red. This is the first pull request's done-criterion for exactly that reason.
 

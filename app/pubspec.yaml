@@ -4,7 +4,9 @@ description: >-
   retro arcade games, with progress that persists across sessions.
 publish_to: none
 
-# The build number is bumped per store submission, the version per release.
+# Both parts move on together, by tool/bump_version.sh, which the Android APK
+# workflow runs before a manual build. A store refuses a build number (`+N`) that
+# it has already seen.
 version: 0.5.1+16
 
 environment:

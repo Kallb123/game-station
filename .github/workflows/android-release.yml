@@ -5,7 +5,7 @@ name: Android release APK
 # expiry. It builds from the release's tag rather than reusing an earlier run:
 # the package on a release should be reproducible from the tag it claims.
 #
-# Separate from android-apk.yml because attaching needs `contents: write`, and a
+# Separate from android-build.yml because attaching needs `contents: write`, and a
 # called workflow may only narrow the caller's token, never widen it. Keeping
 # the write here means CI can go on calling the build with a read-only token.
 on:
@@ -29,7 +29,7 @@ jobs:
   # the previous release is the whole complaint.
   build:
     name: Build
-    uses: ./.github/workflows/android-apk.yml
+    uses: ./.github/workflows/android-build.yml
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
