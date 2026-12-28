@@ -93,8 +93,9 @@ or take the artifact from the CI run of any pull request — both call `android-
 are the same package. Download it from the run's **Artifacts** section
 and `adb install -r game-station-<version>-<commit>.apk`, or copy it to the device and open it.
 
-A manual run bumps the version first, `0.5.1+16` to `0.5.2+17`, because a store refuses a version
-code it has already seen. Untick **bump** to build the version as it is.
+A manual run bumps the version first, because a store refuses a version code it has already seen.
+From `0.5.1+16`, the **bump** choice gives `0.5.2+17` for patch (the default), `0.6.0+17` for minor
+and `1.0.0+17` for major; none builds the version as it is.
 [`tool/bump_version.sh`](tool/bump_version.sh) makes the change and the workflow commits it to the
 branch being built. `main` takes changes only through a pull request, so there the workflow opens one
 and merges it, which needs *Allow GitHub Actions to create and approve pull requests* ticked under

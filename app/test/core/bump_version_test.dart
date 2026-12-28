@@ -16,8 +16,9 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   // `flutter test` runs from app/, so the script is one level up.
-  ProcessResult bump() => Process.runSync('bash', <String>[
+  ProcessResult bump(String part) => Process.runSync('bash', <String>[
     '../tool/bump_version.sh',
+    part,
     pubspec.path,
   ]);
 
@@ -27,23 +28,40 @@ void main() {
         'name: a\n# why\nversion: 0.5.9+19\n\ndeps:\n  version: 1.0.0+1\n',
       );
 
-      expect((bump().stdout as String).trim(), '0.5.10+20');
+      expect((bump('patch').stdout as String).trim(), '0.5.10+20');
       expect(
         pubspec.readAsStringSync(),
         'name: a\n# why\nversion: 0.5.10+20\n\ndeps:\n  version: 1.0.0+1\n',
       );
     });
 
+    test('a minor or major bump resets what follows it, but not the code', () {
+      pubspec.writeAsStringSync('version: 1.5.9+19\n');
+      expect((bump('minor').stdout as String).trim(), '1.6.0+20');
+
+      pubspec.writeAsStringSync('version: 1.5.9+19\n');
+      expect((bump('major').stdout as String).trim(), '2.0.0+20');
+    });
+
+    test('refuses any other part, and leaves the file alone', () {
+      pubspec.writeAsStringSync('version: 0.5.9+19\n');
+
+      for (final part in <String>['', 'none', 'Minor']) {
+        expect(bump(part).exitCode, isNot(0), reason: '"$part"');
+      }
+      expect(pubspec.readAsStringSync(), 'version: 0.5.9+19\n');
+    });
+
     test('can read the version this app really has', () {
       File('pubspec.yaml').copySync(pubspec.path);
 
-      expect(bump().exitCode, 0);
+      expect(bump('patch').exitCode, 0);
     });
 
     test('refuses a version with no code, and leaves the file alone', () {
       pubspec.writeAsStringSync('version: 0.5.9\n');
 
-      expect(bump().exitCode, isNot(0));
+      expect(bump('patch').exitCode, isNot(0));
       expect(pubspec.readAsStringSync(), 'version: 0.5.9\n');
     });
     // Windows has no bash, and only CI runners and developer machines run this.
