@@ -111,7 +111,7 @@ cd app && flutter build apk --release --flavor private $(../tool/build_defines.s
 
 This produces `app-private-release.apk`, which also carries the private quiz packs
 (`assets/quiz/private/`). It has the same app id and signing as the store build, but its version code
-is the store's plus 50,000 (`PLAN-phase-10-quiz.md` §4.9). **Never publish it**: it is for the
+is the store's plus 1,000,000,000 (`PLAN-phase-10-quiz.md` §4.9). **Never publish it**: it is for the
 family's tablets, through the Amazon Appstore's Live App Testing track. CI builds it on every run and
 checks it, and uploads it only from a manual run of the Android APK workflow with **private** ticked.
 The settings footer says *home build* on it.
@@ -124,13 +124,17 @@ one without an uninstall either, because of the version code. See
 
 ### Which build is this?
 
-The bottom of the settings screen names the running build — `Version 0.1.0+1 · built 15 Aug 2026,
-13:07 UTC` — so a device can answer the question without a store listing.
+The bottom of the settings screen names the running build — `Version 0.5.1.2005 · built 28 Dec
+2026, 09:25 UTC` — so a device can answer the question without a store listing.
 
-Both halves are compile-time `--dart-define`s rather than a plugin, and
-[`tool/build_defines.sh`](tool/build_defines.sh) emits them, reading the version from
-`app/pubspec.yaml` so the footer, the APK's file name and pubspec cannot disagree. The Android APK
-workflow calls it, so every uploaded and released package is stamped. A build made without it —
+**Every build gets a new version name and version code**, so there is nothing to bump before running
+the Android APK workflow. The last part of the version is the version code: the minutes since
+27 December 2026, when the build started. The part before it is `version:` in `app/pubspec.yaml`,
+still set by hand for a release; the `+N` there is ignored.
+
+[`tool/build_defines.sh`](tool/build_defines.sh) works the version out and emits it as build flags,
+along with the two compile-time `--dart-define`s the footer reads. The Android APK workflow calls it,
+so every uploaded and released package is stamped. A build made without it —
 `flutter run`, `flutter test`, a plain local `flutter build` — says **Development build** instead:
 
 ```sh

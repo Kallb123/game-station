@@ -103,18 +103,24 @@ void main() {
   group('tool/build_defines.sh', () {
     late Map<String, String> defines;
 
+    // `flutter test` runs from app/, so the script is one level up.
+    ProcessResult run({String buildNumber = ''}) => Process.runSync(
+      'bash',
+      <String>['../tool/build_defines.sh'],
+      environment: <String, String>{'BUILD_NUMBER': buildNumber},
+    );
+
     setUpAll(() {
-      // `flutter test` runs from app/, so the script is one level up.
-      final result = Process.runSync('bash', <String>[
-        '../tool/build_defines.sh',
-      ]);
+      final result = run();
       expect(result.exitCode, 0, reason: 'the script failed: ${result.stderr}');
 
       defines = <String, String>{};
       for (final flag in (result.stdout as String).trim().split(' ')) {
         // Split on the first `=` after the flag name: a value may contain one,
-        // and `0.1.0+1` is a value today that could.
-        final body = flag.replaceFirst('--dart-define=', '');
+        // and nothing rules that out.
+        final body = flag
+            .replaceFirst('--dart-define=', '')
+            .replaceFirst('--', '');
         final separator = body.indexOf('=');
         expect(separator, greaterThan(0), reason: 'unparseable flag: $flag');
         defines[body.substring(0, separator)] = body.substring(separator + 1);
@@ -140,14 +146,36 @@ void main() {
       expect(info.label, contains(' UTC'));
     });
 
-    test('takes the version from pubspec, so the two cannot disagree', () {
+    test('gives the version pubspec has, then the build number', () {
       final pubspec = File('pubspec.yaml').readAsLinesSync();
       final version = pubspec
           .firstWhere((line) => line.startsWith('version:'))
           .substring('version:'.length)
           .trim();
 
-      expect(defines[versionDefine], version);
+      final expected = '${version.split('+').first}.${defines['build-number']}';
+      expect(defines['build-name'], expected);
+      expect(defines[versionDefine], expected);
+    });
+
+    // The number has to rise with every build, or a store refuses the APK. It
+    // is checked against the clock rather than against a second run, which
+    // would land in the same minute.
+    test('takes the build number from the clock', () {
+      final minutes = DateTime.now()
+          .toUtc()
+          .difference(DateTime.utc(2026, 12, 27))
+          .inMinutes;
+
+      expect(int.parse(defines['build-number']!), closeTo(minutes, 5));
+    });
+
+    test('uses BUILD_NUMBER when it is set, so two flavours can share it', () {
+      expect(run(buildNumber: '4321').stdout, contains('--build-number=4321 '));
+    });
+
+    test('refuses a BUILD_NUMBER that is not a number', () {
+      expect(run(buildNumber: 'abc').exitCode, isNot(0));
     });
     // Windows has no bash, and this checks a script only the CI runners and
     // developer machines run. Skipped rather than rewritten in Dart: what is

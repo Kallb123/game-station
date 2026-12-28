@@ -4,7 +4,9 @@ description: >-
   retro arcade games, with progress that persists across sessions.
 publish_to: none
 
-# The build number is bumped per store submission, the version per release.
+# The version is bumped by hand, per release. The build number is not: every
+# stamped build gets a new one from tool/build_defines.sh, which ignores the `+N`
+# here and appends its own number to the version (0.5.1 becomes 0.5.1.2005).
 version: 0.5.1+16
 
 environment:

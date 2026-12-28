@@ -570,6 +570,10 @@ Two consequences of one app id, both checked in PR 3 rather than assumed:
   the two APKs it builds are not exactly 50,000 apart. developer.amazon.com was not reachable from
   the session that built PR 3, so the rule was read from search results quoting those pages; §8's
   device line on a real testing-track tablet is what confirms it.
+
+  *Changed on 2026-12-28:* every build now takes its version code from the clock, in minutes
+  (`tool/build_defines.sh`), instead of from `pubspec.yaml`. Store codes would pass a 50,000 offset
+  in 35 days, so the offset is now 1,000,000,000, and `android-apk.yml` checks for that.
 - **Signing.** An app installed from the Amazon Appstore carries Amazon's signature, and an APK
   sideloaded from CI carries the repository's key. Android will not replace one with the other
   without an uninstall, which deletes the save. So a tablet changes route only after exporting its
@@ -729,7 +733,7 @@ neither passes on a listing that is not of a quiz-carrying APK, and its self-tes
 20,000-entry listing: the first draft piped `printf` into `grep -q` under `pipefail`, which fails
 intermittently on a real APK's listing when `grep` stops reading early, and that case fails against
 it every time. The cross-mode failures and the identity comparison (package name, label, and
-version codes exactly 50,000 apart) run on every CI build rather than once, so the evidence the
+version codes exactly 1,000,000,000 apart) run on every CI build rather than once, so the evidence the
 done-when asks for is in every Android log. The Android leg now builds twice; the second build
 reuses Gradle's work and took about a minute on CI against five for the first.
 

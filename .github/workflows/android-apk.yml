@@ -202,6 +202,15 @@ jobs:
           echo 'key=release' >> "$GITHUB_OUTPUT"
           echo 'Signing with the keystore from repository secrets.'
 
+      # A new version for every run, re-runs included, so that no APK arrives at
+      # a store or a tablet with a version code it has already seen. Taken once
+      # and shared through the environment, because the script reads the clock
+      # and the two flavours are built minutes apart.
+      - name: Pick this build's number
+        run: |
+          number=$(tool/build_defines.sh --number)
+          echo "BUILD_NUMBER=$number" >> "$GITHUB_ENV"
+
       # Release, not debug: the debug manifest adds INTERNET for hot reload, and
       # it is the release artifact whose permissions are the promise.
       #
@@ -214,11 +223,11 @@ jobs:
       # whether key.properties exists. A store release still needs the rest of
       # Phase 6 (PLAN.md §7); this only fixes installing one build over another.
       #
-      # tool/build_defines.sh stamps the build with pubspec's version and the
-      # time it was compiled, which the settings screen's footer reports
-      # (app/lib/core/build_info.dart). Unquoted so the two flags it prints
-      # become two arguments; neither value contains a space. A build without
-      # it is not stamped and says "Development build", which is what a local
+      # tool/build_defines.sh gives the build its version name and code, and
+      # stamps it with that version and the time it was compiled, which the
+      # settings screen's footer reports (app/lib/core/build_info.dart).
+      # Unquoted so the flags it prints become separate arguments; no value
+      # contains a space. A build without it is not stamped and says "Development build", which is what a local
       # `flutter build apk` gives you — deliberately, since the alternative is
       # a fallback version in the source that goes stale without anyone
       # noticing.
@@ -274,9 +283,10 @@ jobs:
 
       # One app, one save (PLAN-phase-10-quiz.md §4.9): the two builds must
       # share package name and label, or a tablet would hold two apps. The
-      # private version code is the store's plus 50,000, so the private build
-      # always outranks the store build of the same commit and every earlier
-      # release; a drift in either number is caught here.
+      # private version code is the store's plus 1,000,000,000, so a private
+      # build always outranks every store build; a drift in either number is
+      # caught here. So is a store code that is not this run's number, which
+      # would mean that builds had gone back to sharing pubspec's.
       - name: Assert the two APKs are one app with the expected version codes
         id: identity
         run: |
@@ -288,16 +298,17 @@ jobs:
             "$aapt" dump badging "$1" > "$RUNNER_TEMP/badging.txt"
             package=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/badging.txt" | head -1)
             code=$(sed -n "s/^package:.* versionCode='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/badging.txt" | head -1)
+            name=$(sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/badging.txt" | head -1)
             label=$(sed -n "s/^application-label:'\(.*\)'$/\1/p" "$RUNNER_TEMP/badging.txt" | head -1)
           }
 
           badging "$out/app-store-release.apk"
-          store_package=$package store_code=$code store_label=$label
+          store_package=$package store_code=$code store_name=$name store_label=$label
           badging "$out/app-private-release.apk"
-          private_package=$package private_code=$code private_label=$label
+          private_package=$package private_code=$code private_name=$name private_label=$label
 
-          echo "store:   $store_package, versionCode $store_code, label '$store_label'"
-          echo "private: $private_package, versionCode $private_code, label '$private_label'"
+          echo "store:   $store_package, version $store_name, versionCode $store_code, label '$store_label'"
+          echo "private: $private_package, version $private_name, versionCode $private_code, label '$private_label'"
 
           {
             echo '## Identity of the two builds'
@@ -305,6 +316,7 @@ jobs:
             echo '| | Store | Private |'
             echo '|---|---|---|'
             echo "| Package | \`$store_package\` | \`$private_package\` |"
+            echo "| Version | \`$store_name\` | \`$private_name\` |"
             echo "| Version code | \`$store_code\` | \`$private_code\` |"
             echo "| Label | $store_label | $private_label |"
             echo
@@ -322,10 +334,20 @@ jobs:
             echo 'The two APKs have different labels.' >&2
             exit 1
           fi
-          if [ "$private_code" != "$((store_code + 50000))" ]; then
-            echo "The private version code is $private_code, not $store_code + 50000." >&2
+          if [ "$store_code" != "$BUILD_NUMBER" ]; then
+            echo "The store version code is $store_code, not this build's $BUILD_NUMBER." >&2
             exit 1
           fi
+          if [ "$private_code" != "$((store_code + 1000000000))" ]; then
+            echo "The private version code is $private_code, not $store_code + 1000000000." >&2
+            exit 1
+          fi
+          if [ "$private_name" != "$store_name" ] || [ "${store_name##*.}" != "$BUILD_NUMBER" ]; then
+            echo "The version names are $store_name and $private_name;" \
+                 "both should end in .$BUILD_NUMBER." >&2
+            exit 1
+          fi
+          echo "version=$store_name" >> "$GITHUB_OUTPUT"
 
       # Which certificate actually signed the package, read back from the
       # package rather than assumed from the secrets. It answers the one
@@ -343,8 +365,8 @@ jobs:
           echo "sha256=${sha:-unknown}" >> "$GITHUB_OUTPUT"
 
       # Named after what it contains, since a downloaded app-store-release.apk tells
-      # you nothing about which build it came from. The version is pubspec's, so
-      # the file name matches the version the app reports.
+      # you nothing about which build it came from. The version is the one read
+      # back from the package, so the file name matches what the app reports.
       #
       # The store artifact keeps the plain name, because android-release.yml
       # attaches whatever the `apk` output names and must never be handed the
@@ -352,14 +374,14 @@ jobs:
       - name: Name the APK after its version and commit
         id: apk
         env:
+          VERSION: ${{ steps.identity.outputs.version }}
           SIGNING_KEY: ${{ steps.signing.outputs.key }}
           SIGNING_SHA256: ${{ steps.cert.outputs.sha256 }}
           # A workflow_call run has no inputs, so this is empty there and the
           # comparison below is false, which is the safe direction.
           UPLOAD_PRIVATE: ${{ github.event_name == 'workflow_dispatch' && inputs.private }}
         run: |
-          version=$(sed -n 's/^version: *//p' app/pubspec.yaml | head -1)
-          name="game-station-${version/+/-build}-${GITHUB_SHA::7}"
+          name="game-station-$VERSION-${GITHUB_SHA::7}"
           cp app/build/app/outputs/flutter-apk/app-store-release.apk "$RUNNER_TEMP/$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "path=$RUNNER_TEMP/$name.apk" >> "$GITHUB_OUTPUT"
@@ -380,7 +402,7 @@ jobs:
             echo
             echo "| | |"
             echo "|---|---|"
-            echo "| Version | \`$version\` (pubspec) |"
+            echo "| Version | \`$VERSION\` |"
             echo "| Commit | \`$GITHUB_SHA\` |"
             echo "| Size | $size |"
             echo "| Permissions | none, asserted against the package |"

@@ -24,7 +24,8 @@
 
 import 'package:flutter/services.dart' show appFlavor;
 
-/// The define carrying the pubspec version, `0.1.0+1` shaped.
+/// The define carrying the version, `0.5.1.2005` shaped: pubspec's, then the
+/// build number.
 const String versionDefine = 'APP_VERSION';
 
 /// The define carrying the compile time, as an ISO-8601 UTC instant.
@@ -59,8 +60,7 @@ class BuildInfo {
     flavor: appFlavor,
   );
 
-  /// The pubspec version this build was compiled from, or empty when it was
-  /// not stamped.
+  /// The version this build was given, or empty when it was not stamped.
   final String version;
 
   /// When it was compiled, as an ISO-8601 UTC instant, or empty when it was not

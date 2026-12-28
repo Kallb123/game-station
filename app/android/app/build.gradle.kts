@@ -72,9 +72,10 @@ android {
     // requires a test build that is promoted to live to have a version code at
     // least the live one's. With equal codes, a later public release (store N+1)
     // would outrank the private N on a testing tablet and be offered there as an
-    // update over it, and the tablet would lose the private packs. Adding 50,000
-    // keeps every private build above the store build of the same commit and
-    // above every earlier release.
+    // update over it, and the tablet would lose the private packs. Adding
+    // 1,000,000,000 keeps every private build above every store build. It has to
+    // be that large because codes count minutes (tool/build_defines.sh), about
+    // 526,000 a year, and it stays under Google Play's limit of 2,100,000,000.
     //
     // The cost is one-way: Android will not install a lower versionCode over a
     // higher one, so a tablet leaves the testing track for the public build only
@@ -91,7 +92,7 @@ android {
         }
         create("private") {
             dimension = "audience"
-            versionCode = flutter.versionCode + 50000
+            versionCode = flutter.versionCode + 1000000000
         }
     }
 
